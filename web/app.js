@@ -102,6 +102,7 @@ function setLang(lang) {
   syncThemeButton();
   renderDataMeta();
   buildFacetShells();
+  if (el('onboardDialog')?.open) renderOnboarding();
   if (state.loading) el('resultSummary').textContent = t('loading');
   if (!state.loading && state.rows.length) renderAll();
   else {
@@ -1116,6 +1117,7 @@ function bindUi() {
     loadFormasi(true);
   });
   el('themeBtn').addEventListener('click', toggleTheme);
+  el('helpBtn').addEventListener('click', () => openOnboarding(0));
   document.querySelector('.lang-switch')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.lang-btn');
     if (btn) setLang(btn.dataset.lang);
@@ -1197,6 +1199,78 @@ function onRemoveClick(e) {
   if (b) removeFilter(b.dataset.remove, b.dataset.value);
 }
 
+/* ---------------------------------------------------------------- onboarding (welcome dialog) */
+
+const ONBOARD_KEY = 'sscasn-viewer:onboarded';
+const onboard = { step: 0 };
+
+function onboardSteps() {
+  const where = STATIC_MODE ? 'Static' : 'Local';
+  return [
+    { icon: 'sliders', title: t('obFilterTitle'), body: t('obFilterBody'), tip: t('obFilterTip') },
+    { icon: 'star', title: t('obMarkTitle'), body: t('obMarkBody'), tip: t('obMarkTip') },
+    { icon: 'alert', warn: true, title: t(`obSaveTitle${where}`), body: t(`obSaveBody${where}`), tip: t(`obSaveTip${where}`) },
+  ];
+}
+
+function hasOnboarded() {
+  try { return localStorage.getItem(ONBOARD_KEY) === '1'; } catch { return true; } // no storage: never nag
+}
+
+function onboardDialog() {
+  let dlg = el('onboardDialog');
+  if (dlg) return dlg;
+  dlg = document.createElement('dialog');
+  dlg.id = 'onboardDialog';
+  dlg.className = 'onboard';
+  dlg.setAttribute('aria-labelledby', 'onboardTitle');
+  // Whatever way the dialog is closed (button, Esc, backdrop), remember that the user has seen it.
+  dlg.addEventListener('close', () => { try { localStorage.setItem(ONBOARD_KEY, '1'); } catch { /* ignore */ } });
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) return dlg.close(); // click on the backdrop
+    const btn = e.target.closest('[data-ob]');
+    if (!btn) return;
+    const last = onboardSteps().length - 1;
+    if (btn.dataset.ob === 'close') dlg.close();
+    else if (btn.dataset.ob === 'next') { if (onboard.step >= last) dlg.close(); else { onboard.step += 1; renderOnboarding(); } }
+    else if (btn.dataset.ob === 'back') { onboard.step = Math.max(0, onboard.step - 1); renderOnboarding(); }
+  });
+  document.body.appendChild(dlg);
+  return dlg;
+}
+
+function renderOnboarding() {
+  const dlg = onboardDialog();
+  const steps = onboardSteps();
+  const s = steps[onboard.step];
+  const last = onboard.step === steps.length - 1;
+  dlg.innerHTML = `
+    <div class="ob-card">
+      <button class="icon-btn ob-close" type="button" data-ob="close" aria-label="${esc(t('obClose'))}" title="${esc(t('obClose'))}">${icon('x')}</button>
+      <div class="ob-icon${s.warn ? ' warn' : ''}">${icon(s.icon)}</div>
+      <h2 class="ob-title" id="onboardTitle">${esc(s.title)}</h2>
+      <p class="ob-body">${esc(s.body)}</p>
+      <p class="ob-tip">${esc(s.tip)}</p>
+      <div class="ob-foot">
+        <div class="ob-dots" role="img" aria-label="${esc(t('obStepOf', onboard.step + 1, steps.length))}">
+          ${steps.map((_, i) => `<span class="ob-dot${i === onboard.step ? ' on' : ''}"></span>`).join('')}
+        </div>
+        ${onboard.step > 0 ? `<button class="btn" type="button" data-ob="back">${esc(t('obBack'))}</button>` : ''}
+        <button class="btn primary" type="button" data-ob="next">${esc(last ? t('obStart') : t('obNext'))}</button>
+      </div>
+    </div>`;
+  if (dlg.open) dlg.querySelector('[data-ob="next"]').focus();
+}
+
+function openOnboarding(step = 0) {
+  const dlg = onboardDialog();
+  if (typeof dlg.showModal !== 'function') return; // very old browser: skip silently
+  onboard.step = step;
+  renderOnboarding();
+  if (!dlg.open) dlg.showModal();
+  dlg.querySelector('[data-ob="next"]').focus();
+}
+
 /* ---------------------------------------------------------------- boot */
 
 (async function init() {
@@ -1211,6 +1285,8 @@ function onRemoveClick(e) {
   renderTabs();
   renderDetail();
   await loadMarks();
+  // First visit only, and not for people who already have a shortlist (they know their way around).
+  if (!hasOnboarded() && !Object.keys(state.marks).length) openOnboarding(0);
   renderCounts();
   if (state.tab === 'marked') renderMarked();
   if (await loadEvents()) await loadFormasi();
