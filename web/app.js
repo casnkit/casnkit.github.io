@@ -1602,8 +1602,15 @@ function statsTable(agencies, showApplicants) {
       ? `<td>${nf.format(r.app.pelamar)}</td><td>${nf.format(r.app.submit)}</td><td class="ratio">${ratioCellHtml(r.app.ratio)}</td>`
       : `<td colspan="3" class="muted">${esc(t('noApplicantData'))}</td>`) : ''}
   </tr>`).join('');
+  // Totals follow the filters like the rows above; agencies without BKN data add nothing to the applicant sums.
+  const sum = (f) => rows.reduce((n, r) => n + (f(r) || 0), 0);
+  const foot = `<tfoot><tr class="total-row">
+    <th scope="row">${esc(t('statsTotalRow', nf.format(rows.length)))}</th>
+    <td>${nf.format(sum((r) => r.formasi))}</td><td>${nf.format(sum((r) => r.kuota))}</td>
+    ${showApplicants ? `<td>${nf.format(sum((r) => r.app?.pelamar))}</td><td>${nf.format(sum((r) => r.app?.submit))}</td><td class="muted">–</td>` : ''}
+  </tr></tfoot>`;
   return `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(t('statsAgencies'))}">
-    <table class="stat-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    <table class="stat-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div>`;
 }
 
 function renderStats() {
@@ -1709,9 +1716,10 @@ function onStatsClick(e) {
 
 /* ---------------------------------------------------------------- onboarding (welcome dialog) */
 
-// v2: the guide was rewritten for the event picker, statistics and the 1 : N ratio, so people who
-// dismissed the old three-card version (and have no shortlist yet) see the new one once.
-const ONBOARD_KEY = 'sscasn-viewer:onboarded-v2';
+// v3: the guide gained steps for the personal filters (age, income, STR) and the detail panel, so people
+// who dismissed the older version (and have no shortlist yet) see the new one once. (v2: event picker,
+// statistics and the 1 : N ratio.)
+const ONBOARD_KEY = 'sscasn-viewer:onboarded-v3';
 const onboard = { step: 0, dir: 1, returnFocus: null };
 
 function onboardSteps() {
@@ -1725,6 +1733,8 @@ function onboardSteps() {
   return [
     { icon: 'briefcase', title: t('obWelcomeTitle'), body: t('obWelcomeBody'), tip: t('obWelcomeTip') },
     { icon: 'sliders', title: t('obFilterTitle'), body: t('obFilterBody'), tip: t('obFilterTip') },
+    { icon: 'cash', title: t('obPersonalTitle'), body: t('obPersonalBody'), tip: t('obPersonalTip') },
+    { icon: 'file', title: t('obDetailTitle'), body: t('obDetailBody'), tip: t('obDetailTip') },
     { icon: 'building', title: t('obStatsTitle'), body: t('obStatsBody'), tip: t('obStatsTip') },
     { icon: 'users', title: t('obRatioTitle'), body: t('obRatioBody'), visual: legend, tip: t('obRatioTip', asOf), warn: true },
     { icon: 'star', title: t('obMarkTitle'), body: t('obMarkBody'), tip: t(`obSaveTip${where}`), warn: STATIC_MODE, note: t(`obNote${where}`) },

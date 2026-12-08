@@ -597,6 +597,14 @@ select { cursor: pointer; }
 .stat-table tbody th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 .stat-table thead th:first-child { left: 0; z-index: 4; }
 .stat-table tbody tr:hover td, .stat-table tbody tr:hover th:first-child { background: var(--surface-2); }
+/* Total row stays visible at the bottom of the scrolling table. */
+.stat-table tfoot th, .stat-table tfoot td {
+  position: sticky; bottom: 0; z-index: 3; background: var(--surface-2);
+  font-weight: 700; color: var(--text); border-bottom: 0; border-top: 0;
+  box-shadow: inset 0 1px 0 var(--border-strong);
+}
+.stat-table tfoot th:first-child { left: 0; z-index: 4; }
+.stat-table tfoot td.muted { color: var(--muted); font-weight: 400; }
 .th-sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .th-sort:hover, .th-sort.on { color: var(--primary); }
 .th-sort .arrow { opacity: .4; }

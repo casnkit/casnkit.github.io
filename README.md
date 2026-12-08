@@ -25,7 +25,7 @@ Requires Python 3.9+; standard library only, nothing to install.
 - Shortlist: mark formations with ☆, reorder by priority, add notes, export to XLSX, backup/import JSON.
 - Statistics tab: totals, top positions and majors, per-agency table and income extremes, all computed from the loaded
   formations and following the active filters. For the national selection it also shows applicants / submissions per
-  agency and a rough competition ratio (submitted ÷ the agency's total openings), and adds a small badge to shortlisted
+  agency (with a total row that follows the filters) and a rough competition ratio (submitted ÷ the agency's total openings), and adds a small badge to shortlisted
   formations.
 - Agencies (`#/instansi`): one card per agency with openings, competition and SKB summary, and a profile page per
   agency (`#/instansi/<name>`) with applicants, SKB format, top positions with income, top majors, formation types and
