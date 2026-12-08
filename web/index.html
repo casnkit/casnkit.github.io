@@ -50,6 +50,7 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
     <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
   </svg>
@@ -90,6 +91,9 @@
     <div class="tab-group" role="tablist">
       <button class="tab active" data-tab="all" role="tab" aria-selected="true">
         <svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span data-i18n="tabAll">All formations</span> <span class="pill" id="countAll">0</span>
+      </button>
+      <button class="tab" data-tab="stats" role="tab" aria-selected="false">
+        <svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="tabStats">Statistics</span>
       </button>
       <button class="tab" data-tab="marked" role="tab" aria-selected="false">
         <svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span data-i18n="tabMarked">Shortlist</span> <span class="pill pill-star" id="countMarked">0</span>
@@ -163,6 +167,10 @@
         <div id="activeBar" class="active-bar" hidden></div>
         <div id="list" class="list"></div>
         <div id="pager" class="pager"></div>
+      </section>
+
+      <section id="viewStats" hidden>
+        <div id="statsBody" class="stats" aria-label="Formation statistics" data-i18n-aria="statsAria"></div>
       </section>
 
       <section id="viewMarked" hidden>

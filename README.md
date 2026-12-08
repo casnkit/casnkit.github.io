@@ -23,6 +23,10 @@ Requires Python 3.9+; standard library only, nothing to install.
 - Detail panel: location hierarchy, all accepted majors (matching ones highlighted), job description and the full
   list of required documents (including the STR and disability documents the official page adds).
 - Shortlist: mark formations with ☆, reorder by priority, add notes, export to XLSX, backup/import JSON.
+- Statistics tab: totals, top positions and majors, per-agency table and income extremes, all computed from the loaded
+  formations and following the active filters. For the national selection it also shows applicants / submissions per
+  agency and a rough competition ratio (submitted ÷ the agency's total openings), and adds a small badge to shortlisted
+  formations.
 - Bilingual UI: switch between Bahasa Indonesia (default) and English from the top bar (also applies to XLSX export).
 
 ## Data and storage
@@ -32,6 +36,18 @@ Requires Python 3.9+; standard library only, nothing to install.
   download the latest version. If BKN is unreachable, the last cached copy is served.
 - The shortlist is saved to `data/marks.json` (plus a copy in the browser's localStorage). Each mark keeps a snapshot
   of the formation, so it stays readable even if BKN later removes or changes the formation.
+
+## Applicant counts (statistics tab)
+
+BKN publishes "chose a formation" / "submitted" numbers per agency only as occasional infographics, and there is no
+API. CASNKit reads the table that <https://formasi-cpns.web.id/summary-cpns-2026> retypes from them (`applicants.py`),
+at most once per build or once per 6 hours locally, with an identifying User-Agent. The numbers are credited in the UI.
+
+Nothing wrong can be published: the headers must match, the rows must add up to the totals printed on the page, and
+data older than what we already have is ignored. If the page is down, blocked or changed, the newest valid copy among
+the live page, `snapshots/applicants.json` (commit it to keep a fallback) and the currently published site is used; if
+there is none, the applicant columns are simply left out. A local run that finds newer numbers updates the snapshot
+file: commit it.
 
 ## Deploy to GitHub Pages (free, no database)
 

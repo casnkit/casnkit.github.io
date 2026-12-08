@@ -1,0 +1,125 @@
+{
+ "as_of": "2026-12-04T11:00:00+07:00",
+ "totals": {
+  "pelamar": 570546,
+  "submit": 191426
+ },
+ "rows": [
+  {
+   "instansi": "Kementerian Kehutanan",
+   "pelamar": 97788,
+   "submit": 36262
+  },
+  {
+   "instansi": "Kementerian Hukum",
+   "pelamar": 67288,
+   "submit": 28817
+  },
+  {
+   "instansi": "Kementerian Hak Asasi Manusia",
+   "pelamar": 51403,
+   "submit": 21761
+  },
+  {
+   "instansi": "Kementerian Imigrasi dan Pemasyarakatan",
+   "pelamar": 62059,
+   "submit": 20454
+  },
+  {
+   "instansi": "Badan Pengawasan Keuangan dan Pembangunan",
+   "pelamar": 29724,
+   "submit": 11784
+  },
+  {
+   "instansi": "Kementerian Koperasi",
+   "pelamar": 27315,
+   "submit": 11208
+  },
+  {
+   "instansi": "Kementerian Pertanian",
+   "pelamar": 26942,
+   "submit": 9456
+  },
+  {
+   "instansi": "Badan Pusat Statistik",
+   "pelamar": 28378,
+   "submit": 9191
+  },
+  {
+   "instansi": "Badan Pemeriksa Keuangan",
+   "pelamar": 25861,
+   "submit": 7770
+  },
+  {
+   "instansi": "Kementerian Kelautan dan Perikanan",
+   "pelamar": 16415,
+   "submit": 6169
+  },
+  {
+   "instansi": "Badan Gizi Nasional",
+   "pelamar": 21353,
+   "submit": 5639
+  },
+  {
+   "instansi": "Kementerian Keuangan",
+   "pelamar": 11426,
+   "submit": 4093
+  },
+  {
+   "instansi": "Mahkamah Agung",
+   "pelamar": 29982,
+   "submit": 4013
+  },
+  {
+   "instansi": "Kementerian Kesehatan",
+   "pelamar": 12074,
+   "submit": 3577
+  },
+  {
+   "instansi": "Kementerian Pendidikan Dasar dan Menengah",
+   "pelamar": 18442,
+   "submit": 3242
+  },
+  {
+   "instansi": "Kementerian Agama",
+   "pelamar": 8395,
+   "submit": 3049
+  },
+  {
+   "instansi": "Kepolisian Negara Republik Indonesia",
+   "pelamar": 8329,
+   "submit": 1698
+  },
+  {
+   "instansi": "Badan Siber dan Sandi Negara",
+   "pelamar": 16337,
+   "submit": 1426
+  },
+  {
+   "instansi": "Kemendukbangga/BKKBN",
+   "pelamar": 4641,
+   "submit": 1024
+  },
+  {
+   "instansi": "Kejaksaan Republik Indonesia",
+   "pelamar": 2811,
+   "submit": 345
+  },
+  {
+   "instansi": "Kementerian Luar Negeri",
+   "pelamar": 1620,
+   "submit": 294
+  },
+  {
+   "instansi": "Badan Intelijen Negara",
+   "pelamar": 1963,
+   "submit": 154
+  }
+ ],
+ "no_data": [
+  "Kementerian Pemuda dan Olahraga",
+  "Kementerian Pendidikan Tinggi, Sains, dan Teknologi"
+ ],
+ "source_url": "https://formasi-cpns.web.id/summary-cpns-2026",
+ "source_label": "Rekap BKN via formasi-cpns.web.id"
+}

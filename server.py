@@ -26,6 +26,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import applicants
+
 ROOT = Path(__file__).resolve().parent
 WEB_DIR = ROOT / "web"
 DATA_DIR = ROOT / "data"
@@ -173,6 +175,37 @@ def get_formasi(event_id: str, refresh: bool) -> bytes:
         return blob
 
 
+APPLICANTS_TTL = 6 * 3600       # how often the live applicant page is re-read
+APPLICANTS_MIN_RETRY = 300      # never hit that site more than once per 5 minutes, even on failure
+_applicants_state = {"tried": 0.0}
+
+
+def get_applicants(refresh: bool) -> dict | None:
+    """Newest valid copy of the applicant counts (live page, committed snapshot or last cached copy)."""
+    cache = CACHE_DIR / "applicants.json"
+    with _lock:
+        cached = applicants.load_file(cache)
+        age = time.time() - _applicants_state["tried"]
+        due = cached is None or time.time() - cache.stat().st_mtime > APPLICANTS_TTL or refresh
+        live = None
+        if due and age > APPLICANTS_MIN_RETRY:
+            _applicants_state["tried"] = time.time()
+            try:
+                live = applicants.fetch_live()
+            except applicants.ApplicantsError as exc:
+                print(f"warning: applicant counts not refreshed: {exc}", file=sys.stderr)
+        snapshot = applicants.load_file()
+        picked = applicants.newest([("live", live), ("cache", cached), ("committed snapshot", snapshot)])
+        if picked is None:
+            return None
+        label, data = picked
+        if label == "live":
+            atomic_write(cache, json.dumps(data, ensure_ascii=False).encode("utf-8"))
+            if snapshot is None or data["as_of"] != snapshot["as_of"]:
+                applicants.save_snapshot(data)  # keeps the newest numbers as the committed fallback
+        return data
+
+
 def read_marks() -> dict:
     if not MARKS_FILE.exists():
         return {"version": 1, "marks": {}}
@@ -234,6 +267,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not EVENT_ID_RE.match(event_id):
                     return self.send_error_json(400, "Invalid event id")
                 return self.send_bytes(get_formasi(event_id, refresh), "application/json; charset=utf-8", gzipped=True)
+            if url.path == "/api/applicants":
+                try:
+                    with _lock:
+                        events = load_cached("events.json", EVENTS_TTL, False, "event")[0]["data"]
+                except UpstreamError:
+                    events = []  # still serve the numbers; the UI just cannot tell which event they belong to
+                data = get_applicants(refresh)
+                if data is None:
+                    return self.send_error_json(404, "No applicant data available")
+                return self.send_json(applicants.to_output(data, applicants.find_national_event_id(events)))
             if url.path == "/api/marks":
                 return self.send_json(read_marks())
             return self.serve_static(url.path)

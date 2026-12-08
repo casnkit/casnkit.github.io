@@ -49,6 +49,9 @@ const state = {
   sort: 'default',
   marks: {},
   loading: false,
+  applicants: null,           // { event_id, as_of, rows, by_instansi, source_url, source_label } or null
+  instansiQuota: new Map(),   // agency -> total openings of ALL its formations in the loaded event
+  statsSort: { key: 'kuota', dir: -1 },
 };
 
 /* ---------------------------------------------------------------- i18n */
@@ -175,6 +178,11 @@ async function staticApi(path) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   }
+  if (url.pathname.endsWith('/api/applicants')) {
+    const res = await fetch('api/applicants.json');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
   const m = url.pathname.match(/\/api\/formasi\/([^/]+)$/);
   if (!m) throw new Error('Not available in the static build');
   const res = await fetch(`api/formasi/${m[1]}.json`);
@@ -230,7 +238,7 @@ function loadPrefs() {
     }
     state.filters = base;
     state.sort = p.sort || 'default';
-    state.tab = p.tab === 'marked' ? 'marked' : 'all';
+    state.tab = ['marked', 'stats'].includes(p.tab) ? p.tab : 'all';
     state.eventId = p.eventId || null;
   } catch { /* ignore broken prefs */ }
 }
@@ -434,6 +442,8 @@ function prepareData(data) {
     if (state.marks[r.id]) state.marks[r.id].snap = snapshot(row); // keep snapshots fresh
     return row;
   });
+  state.instansiQuota = new Map();
+  for (const r of state.rows) state.instansiQuota.set(r.instansi, (state.instansiQuota.get(r.instansi) || 0) + (r.jumlah || 0));
   renderDataMeta();
 }
 
@@ -531,7 +541,7 @@ function filtersChanged() {
   savePrefs();
   applyFilters();
   renderFilterPanel();
-  renderList();
+  if (state.tab === 'stats') renderStats(); else renderList();
 }
 
 function toggleFacetValue(key, value) {
@@ -693,7 +703,9 @@ function renderAll() {
   renderCounts();
   renderTabs();
   renderFilterPanel();
-  if (state.tab === 'all') renderList(); else renderMarked();
+  if (state.tab === 'all') renderList();
+  else if (state.tab === 'stats') renderStats();
+  else renderMarked();
   renderDetail();
 }
 
@@ -709,9 +721,12 @@ function renderTabs() {
     t.setAttribute('aria-selected', String(on));
   });
   el('viewAll').hidden = state.tab !== 'all';
+  el('viewStats').hidden = state.tab !== 'stats';
   el('viewMarked').hidden = state.tab !== 'marked';
-  el('layout').classList.toggle('no-filters', state.tab !== 'all');
-  el('filtersToggle').hidden = state.tab !== 'all';
+  // The filters drive both the list and the statistics; only the shortlist ignores them.
+  el('layout').classList.toggle('no-filters', state.tab === 'marked');
+  el('layout').classList.toggle('no-detail', state.tab === 'stats');
+  el('filtersToggle').hidden = state.tab === 'marked';
 }
 
 function typeBadge(type) {
@@ -860,7 +875,7 @@ function markedRowHtml(m, all) {
         <li>${icon('cal')}${ageText(s.usia_min, s.usia_max)}</li>
         <li class="pay">${icon('cash')}${salaryText(s.penghasilan_min, s.penghasilan_max)}</li>
       </ul>
-      <div class="badges">${typeBadge(s.jenis_formasi)}${String(s.is_butuh_str) === '1' ? `<span class="badge">${icon('shield')}${esc(t('strRequired'))}</span>` : ''}</div>
+      <div class="badges">${typeBadge(s.jenis_formasi)}${String(s.is_butuh_str) === '1' ? `<span class="badge">${icon('shield')}${esc(t('strRequired'))}</span>` : ''}${compBadge(s.instansi, m.event_id)}</div>
       ${missing ? `<div class="notice" style="margin-top:10px">${icon('alert')}${esc(t('missingFormationNotice'))}</div>` : ''}
       <textarea class="note" data-action="note" aria-label="${esc(t('noteAriaFor', s.nama_jabatan))}" placeholder="${esc(t('noteListPlaceholder'))}">${esc(m.note || '')}</textarea>
     </div>
@@ -907,6 +922,7 @@ function renderDetail() {
           <div class="fact"><div class="k">${esc(t('factAgeLimit'))}</div><div class="v">${ageText(r.usia_min, r.usia_max)}</div></div>
           <div class="fact"><div class="k">${esc(t('factStrRequired'))}</div><div class="v">${esc(String(r.is_butuh_str) === '1' ? t('yes') : t('no'))}</div></div>
           <div class="fact wide"><div class="k">${esc(t('factIncomeMonth'))}</div><div class="v pay">${salaryText(r.penghasilan_min, r.penghasilan_max, true)}</div></div>
+          ${competitionFact(r)}
         </div>
       </section>
       <section>
@@ -1118,6 +1134,7 @@ function bindUi() {
   });
   el('themeBtn').addEventListener('click', toggleTheme);
   el('helpBtn').addEventListener('click', () => openOnboarding(0));
+  el('statsBody').addEventListener('click', onStatsClick);
   document.querySelector('.lang-switch')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.lang-btn');
     if (btn) setLang(btn.dataset.lang);
@@ -1197,6 +1214,195 @@ function bindUi() {
 function onRemoveClick(e) {
   const b = e.target.closest('[data-remove]');
   if (b) removeFilter(b.dataset.remove, b.dataset.value);
+}
+
+/* ---------------------------------------------------------------- applicants + statistics */
+
+const nf2 = { format: (n) => new Intl.NumberFormat(state.lang === 'en' ? 'en-US' : 'id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) };
+
+function fmtAsOf(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.toLocaleString(state.lang === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} WIB`;
+}
+
+async function loadApplicants() {
+  try {
+    const data = await api('/api/applicants');
+    if (!data || !Array.isArray(data.rows) || !data.rows.length) throw new Error('empty response');
+    data.by_instansi = Object.fromEntries(data.rows.map((r) => [r.instansi, r]));
+    state.applicants = data;
+  } catch (e) {
+    state.applicants = null; // the statistics tab and the shortlist badges then simply leave the applicant numbers out
+    console.info('applicant counts unavailable:', e.message);
+  }
+  if (!state.rows.length) return;
+  if (state.tab === 'stats') renderStats();
+  else if (state.tab === 'marked') renderMarked();
+  if (state.selectedId) renderDetail();
+}
+
+/** Applicant numbers only describe the national selection, and the quota map only the loaded event. */
+function applicantsFor(instansi) {
+  const a = state.applicants;
+  if (!a || !a.event_id || a.event_id !== state.eventId) return null;
+  const row = a.by_instansi[instansi];
+  const quota = state.instansiQuota.get(instansi);
+  if (!row || !quota) return null;
+  return { pelamar: row.pelamar, submit: row.submit, quota, ratio: row.submit / quota };
+}
+
+function compBadge(instansi, eventId) {
+  const c = eventId === state.eventId ? applicantsFor(instansi) : null;
+  if (!c) return '';
+  const title = t('compBadgeTitle', nf.format(c.pelamar), nf.format(c.submit), nf.format(c.quota), fmtAsOf(state.applicants.as_of));
+  return `<span class="badge comp" title="${esc(title)}">${icon('users')}${esc(t('compBadge', nf2.format(c.ratio)))}</span>`;
+}
+
+function competitionFact(r) {
+  const c = applicantsFor(r.instansi);
+  if (!c) return '';
+  return `<div class="fact wide"><div class="k">${esc(t('factCompetition'))}</div>
+    <div class="v">${esc(t('factCompetitionBody', nf2.format(c.ratio), nf.format(c.submit), nf.format(c.quota)))}</div>
+    <div class="k" style="margin-top:4px">${esc(t('factCompetitionNote', fmtAsOf(state.applicants.as_of)))}</div></div>`;
+}
+
+function computeStats(rows) {
+  const jobs = new Map(); const agencies = new Map(); const majors = new Map();
+  let quota = 0;
+  for (const r of rows) {
+    const q = r.jumlah || 0;
+    quota += q;
+    let j = jobs.get(r.nama_jabatan);
+    if (!j) jobs.set(r.nama_jabatan, j = { name: r.nama_jabatan, formasi: 0, kuota: 0, agencies: new Set(), minSum: 0, minN: 0 });
+    j.formasi += 1; j.kuota += q; j.agencies.add(r.instansi);
+    if (r.penghasilan_min > 0) { j.minSum += r.penghasilan_min; j.minN += 1; }
+    let a = agencies.get(r.instansi);
+    if (!a) agencies.set(r.instansi, a = { name: r.instansi, formasi: 0, kuota: 0 });
+    a.formasi += 1; a.kuota += q;
+    for (const m of r._majors) majors.set(m, (majors.get(m) || 0) + q);
+  }
+  const jobList = [...jobs.values()];
+  const withIncome = jobList.filter((j) => j.minN > 0).map((j) => ({ name: j.name, avg: j.minSum / j.minN }));
+  return {
+    formasi: rows.length, quota, agencies: [...agencies.values()], jobCount: jobs.size,
+    topJobs: jobList.sort((a, b) => b.kuota - a.kuota || b.formasi - a.formasi).slice(0, 10),
+    topMajors: [...majors.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10),
+    highIncome: [...withIncome].sort((a, b) => b.avg - a.avg).slice(0, 5),
+    lowIncome: [...withIncome].sort((a, b) => a.avg - b.avg).slice(0, 5),
+  };
+}
+
+function barList(items, { action, hintKey }) {
+  const max = Math.max(1, ...items.map((i) => i.value));
+  return `<ol class="bars">${items.map((i) => `
+    <li><button type="button" class="bar-main" data-stats="${action}" data-value="${esc(i.name)}" title="${esc(t(hintKey, i.name))}">
+      <span class="bar-top"><span class="bar-label">${esc(i.name)}</span><span class="bar-val">${nf.format(i.value)}</span></span>
+      <span class="bar-track"><i style="width:${Math.max(2, (i.value / max) * 100)}%"></i></span>
+      ${i.meta ? `<span class="bar-meta">${esc(i.meta)}</span>` : ''}
+    </button></li>`).join('')}</ol>`;
+}
+
+function incomeList(items) {
+  return `<ol class="bars income">${items.map((i) => `
+    <li class="inc-row"><span class="bar-label">${esc(i.name)}</span><span class="bar-val">Rp ${nf.format(Math.round(i.avg))}</span></li>`).join('')}</ol>`;
+}
+
+function statsTable(agencies, showApplicants) {
+  const { key, dir } = state.statsSort;
+  const rows = agencies.map((a) => ({ ...a, app: showApplicants ? applicantsFor(a.name) : null }));
+  const val = (r) => ({
+    name: r.name, formasi: r.formasi, kuota: r.kuota,
+    pelamar: r.app?.pelamar, submit: r.app?.submit, ratio: r.app?.ratio,
+  }[key]);
+  rows.sort((a, b) => {
+    const x = val(a); const y = val(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;          // agencies without BKN data always last
+    if (y == null) return -1;
+    return (key === 'name' ? collator.compare(x, y) : x - y) * dir || collator.compare(a.name, b.name);
+  });
+  const cols = [['name', 'colAgency'], ['formasi', 'colFormations'], ['kuota', 'colQuota']];
+  if (showApplicants) cols.push(['pelamar', 'colApplicants'], ['submit', 'colSubmitted'], ['ratio', 'colRatio']);
+  const head = cols.map(([k, label]) => {
+    const on = k === key;
+    return `<th scope="col"${on ? ` aria-sort="${dir === 1 ? 'ascending' : 'descending'}"` : ''}>
+      <button type="button" class="th-sort${on ? ' on' : ''}" data-stats-sort="${k}" title="${esc(t('sortBy', t(label)))}">${esc(t(label))}<span class="arrow" aria-hidden="true">${on ? (dir === 1 ? '↑' : '↓') : '↕'}</span></button></th>`;
+  }).join('');
+  const body = rows.map((r) => `<tr>
+    <th scope="row"><button type="button" class="link-row" data-stats="agency" data-value="${esc(r.name)}" title="${esc(t('statsPickAgency', r.name))}">${esc(r.name)}</button></th>
+    <td>${nf.format(r.formasi)}</td><td>${nf.format(r.kuota)}</td>
+    ${showApplicants ? (r.app
+      ? `<td>${nf.format(r.app.pelamar)}</td><td>${nf.format(r.app.submit)}</td><td class="ratio">${nf2.format(r.app.ratio)}×</td>`
+      : `<td colspan="3" class="muted">${esc(t('noApplicantData'))}</td>`) : ''}
+  </tr>`).join('');
+  return `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(t('statsAgencies'))}">
+    <table class="stat-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function renderStats() {
+  const box = el('statsBody');
+  const rows = state.filtered;
+  if (!rows.length) {
+    box.innerHTML = emptyHtml('inbox', t('statsEmptyTitle'), esc(t('statsEmptyBody')),
+      activeFilterCount() ? `<br><button class="btn" data-action="reset" type="button">${esc(t('clearAllFilters'))}</button>` : '');
+    return;
+  }
+  const s = computeStats(rows);
+  const a = state.applicants && state.applicants.event_id === state.eventId ? state.applicants : null;
+  const kpi = (label, value) => `<div class="kpi"><div class="k">${esc(label)}</div><div class="v">${nf.format(value)}</div></div>`;
+  let applicantsNote = '';
+  if (a) {
+    const days = Math.floor((Date.now() - new Date(a.as_of).getTime()) / 864e5);
+    applicantsNote = `<p class="muted small stats-foot">${esc(t('statsApplicantsAsOf', fmtAsOf(a.as_of), days >= 1 ? t('statsApplicantsAgo', days) : ''))}
+      ${esc(t('statsApplicantsNote'))} ${esc(t('statsSource'))}: <a href="${esc(a.source_url)}" target="_blank" rel="noopener">${esc(a.source_label)}</a>.</p>`;
+  }
+  box.innerHTML = `
+    <div class="toolbar"><div class="summary">${t('statsSummary', nf.format(s.formasi))}
+      <span class="muted small">· ${esc(activeFilterCount() ? t('statsNoteFiltered') : t('statsNoteAll'))}</span></div></div>
+    <div class="kpis">${kpi(t('kpiFormations'), s.formasi)}${kpi(t('kpiQuota'), s.quota)}${kpi(t('kpiAgencies'), s.agencies.length)}${kpi(t('kpiPositions'), s.jobCount)}</div>
+    <div class="stat-grid">
+      <section class="stat-card"><h3>${esc(t('statsTopJobs'))}</h3><p class="muted small">${esc(t('statsTopJobsHint'))}</p>
+        ${barList(s.topJobs.map((j) => ({ name: j.name, value: j.kuota, meta: t('statsJobMeta', nf.format(j.formasi), nf.format(j.agencies.size)) })), { action: 'job', hintKey: 'statsTopJobsHint' })}</section>
+      <section class="stat-card"><h3>${esc(t('statsTopMajors'))}</h3><p class="muted small">${esc(t('statsTopMajorsHint'))}</p>
+        ${barList(s.topMajors.map(([name, value]) => ({ name, value })), { action: 'major', hintKey: 'statsTopMajorsHint' })}</section>
+    </div>
+    <section class="stat-card"><h3>${esc(t('statsAgencies'))}</h3><p class="muted small">${esc(t('statsAgenciesHint'))}</p>
+      ${statsTable(s.agencies, Boolean(a))}
+      ${a ? `<p class="muted small">${esc(t('ratioHelp'))}</p>` : ''}${applicantsNote}</section>
+    <div class="stat-grid">
+      <section class="stat-card"><h3>${esc(t('statsHighIncome'))}</h3><p class="muted small">${esc(t('statsIncomeHint'))}</p>${incomeList(s.highIncome)}</section>
+      <section class="stat-card"><h3>${esc(t('statsLowIncome'))}</h3><p class="muted small">${esc(t('statsIncomeHint'))}</p>${incomeList(s.lowIncome)}</section>
+    </div>`;
+}
+
+function showAllTabWith(mutate) {
+  mutate(state.filters);
+  state.tab = 'all';
+  syncStaticInputs();
+  savePrefs();
+  applyFilters();
+  renderAll();
+  window.scrollTo({ top: 0 });
+}
+
+function onStatsClick(e) {
+  if (e.target.closest('[data-action="reset"]')) return resetFilters();
+  const sortBtn = e.target.closest('[data-stats-sort]');
+  if (sortBtn) {
+    const k = sortBtn.dataset.statsSort;
+    state.statsSort = state.statsSort.key === k
+      ? { key: k, dir: -state.statsSort.dir }
+      : { key: k, dir: k === 'name' ? 1 : -1 };
+    return renderStats();
+  }
+  const pick = e.target.closest('[data-stats]');
+  if (!pick) return undefined;
+  const value = pick.dataset.value;
+  if (pick.dataset.stats === 'agency') showAllTabWith((f) => { f.instansi = [value]; });
+  else if (pick.dataset.stats === 'major') showAllTabWith((f) => { f.jurusan = [value]; });
+  else if (pick.dataset.stats === 'job') showAllTabWith((f) => { f.q = value; });
+  return undefined;
 }
 
 /* ---------------------------------------------------------------- onboarding (welcome dialog) */
@@ -1289,5 +1495,9 @@ function openOnboarding(step = 0) {
   if (!hasOnboarded() && !Object.keys(state.marks).length) openOnboarding(0);
   renderCounts();
   if (state.tab === 'marked') renderMarked();
-  if (await loadEvents()) await loadFormasi();
+  if (await loadEvents()) {
+    loadApplicants(); // independent of the formations: render again whenever it arrives
+    await loadFormasi();
+    if (state.tab === 'stats') renderStats();
+  }
 })();
