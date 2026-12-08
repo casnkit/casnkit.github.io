@@ -44,7 +44,7 @@ const state = {
   facetExpanded: {},          // key -> bool (show all selected chips)
   page: 1,
   tab: 'all',
-  selectedId: null,
+  selected: { all: null, marked: null },  // the Formations and Shortlist tabs each keep their own open formation
   filters: DEFAULT_FILTERS(),
   sort: 'default',
   marks: {},
@@ -54,15 +54,23 @@ const state = {
   statsSort: { key: 'kuota', dir: -1 },
   skb: null,                  // { as_of, schedule, agencies, byInstansi, ... } from /api/skb, or null
   skbFailed: false,
-  route: { agency: null },    // #/instansi/<slug>
+  route: { agency: null },    // /agencies/<slug>
   agencyQuery: '',
   agencySort: 'kuota',
   skbQuery: '',
   skbFilter: 'all',
 };
 
-/** Views and their URL hashes (#/instansi/<slug> is the agency profile). */
-const TAB_HASH = { all: '#/', agencies: '#/instansi', skb: '#/skb', stats: '#/statistik', marked: '#/ditandai' };
+/**
+ * The open formation belongs to the tab it was opened in, so the detail panel of the Formations tab never shows
+ * up (or lingers) in the Shortlist tab and vice versa. `state.selectedId` is the slot of the current tab.
+ */
+Object.defineProperty(state, 'selectedId', {
+  get() { return this.selected[this.tab === 'marked' ? 'marked' : 'all']; },
+  set(id) { this.selected[this.tab === 'marked' ? 'marked' : 'all'] = id; },
+});
+
+/** Views and their URLs live in TAB_PATH (pages.js); /agencies/<slug> is the agency profile. */
 const PAGE_TABS = new Set(['agencies', 'skb']);  // single-column pages without filters and detail panel
 
 /* ---------------------------------------------------------------- i18n */
@@ -188,20 +196,20 @@ function toast(msg, ms = 2600) {
 async function staticApi(path) {
   const url = new URL(path, location.href);
   if (url.pathname.endsWith('/api/events')) {
-    const res = await fetch('api/events.json');
+    const res = await fetch(`${APP_BASE}api/events.json`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   }
   for (const name of ['applicants', 'skb']) {
     if (url.pathname.endsWith(`/api/${name}`)) {
-      const res = await fetch(`api/${name}.json`);
+      const res = await fetch(`${APP_BASE}api/${name}.json`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     }
   }
   const m = url.pathname.match(/\/api\/formasi\/([^/]+)$/);
   if (!m) throw new Error('Not available in the static build');
-  const res = await fetch(`api/formasi/${m[1]}.json`);
+  const res = await fetch(`${APP_BASE}api/formasi/${m[1]}.json`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   // Some hosts add Content-Encoding: gzip, in which case the browser already inflated it.
@@ -254,7 +262,7 @@ function loadPrefs() {
     }
     state.filters = base;
     state.sort = p.sort || 'default';
-    state.tab = Object.hasOwn(TAB_HASH, p.tab) ? p.tab : 'all';
+    state.tab = Object.hasOwn(TAB_PATH, p.tab) ? p.tab : 'all';
     state.eventId = p.eventId || null;
   } catch { /* ignore broken prefs */ }
 }
@@ -888,29 +896,52 @@ function renderCurrentView() {
   renderDetail();
 }
 
-/* ---------------------------------------------------------------- routing (#/...) */
+/* ---------------------------------------------------------------- routing (real paths) */
 
-function parseRoute(hash) {
-  const parts = String(hash).replace(/^#\/?/, '').split('/').filter(Boolean).map((p) => {
+const PATH_TAB = new Map(Object.entries(TAB_PATH).filter(([, p]) => p).map(([tab, p]) => [p, tab]));
+
+/** `known` is false for a path the app does not have a view for (it then shows the list and fixes the URL). */
+function parseRoute(pathname) {
+  const rel = String(pathname).startsWith(APP_BASE) ? String(pathname).slice(APP_BASE.length) : '';
+  const parts = rel.split('/').filter(Boolean).map((p) => {
     try { return decodeURIComponent(p); } catch { return p; }
   });
-  const tab = { instansi: 'agencies', skb: 'skb', statistik: 'stats', ditandai: 'marked' }[parts[0]] || 'all';
-  return { tab, agency: tab === 'agencies' ? parts[1] || null : null };
+  const tab = PATH_TAB.get(parts[0]) || 'all';
+  return { tab, agency: tab === 'agencies' ? parts[1] || null : null, known: !parts.length || PATH_TAB.has(parts[0]) };
 }
 
-/** Navigate inside the app; renders right away (pushState does not fire hashchange). */
-function go(hash) {
-  if (location.hash !== hash) history.pushState(null, '', hash);
+/** Navigate inside the app; renders right away (pushState does not fire popstate). */
+function go(href) {
+  if (location.pathname !== href) history.pushState(null, '', href);
   onRoute(true);
 }
 
+/** Links from the old hash routes (#/instansi, #/statistik, #/ditandai) still work: rewrite them once. */
+function migrateLegacyHash() {
+  if (!location.hash.startsWith('#/')) return;
+  const [first, ...rest] = location.hash.slice(2).split('/');
+  const renamed = { instansi: 'agencies', statistik: 'statistics', ditandai: 'shortlist' }[first] || first;
+  history.replaceState(null, '', APP_BASE + [renamed, ...rest].filter(Boolean).join('/'));
+}
+
+/** Plain left-clicks on links to an app route navigate without a page load; everything else is left to the browser. */
+function onLinkClick(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest('a[href]');
+  if (!a || a.target || a.hasAttribute('download') || a.getAttribute('href').startsWith('#')) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin || !url.pathname.startsWith(APP_BASE) || !parseRoute(url.pathname).known) return;
+  e.preventDefault();
+  go(url.pathname);
+}
+
 function onRoute(userNav = false) {
-  const r = parseRoute(location.hash);
+  const r = parseRoute(location.pathname);
   const changed = r.tab !== state.tab || r.agency !== state.route.agency;
   state.tab = r.tab;
   state.route.agency = r.agency;
   savePrefs();
-  if (PAGE_TABS.has(state.tab) || state.tab === 'stats') closeDetail();
+  if (changed) hideDrawer(); // on narrow screens the drawer belongs to the view it was opened in
   renderCurrentView();
   if (changed && (userNav || PAGE_TABS.has(state.tab))) {
     window.scrollTo({ top: 0 });
@@ -1081,6 +1112,8 @@ function markedRowHtml(m, all) {
 
 function renderDetail() {
   const box = el('detail');
+  // The Shortlist tab only shows shortlisted formations: un-starring the open one closes its detail.
+  if (state.tab === 'marked' && state.selectedId && !state.marks[state.selectedId]) state.selectedId = null;
   const r = state.byId.get(state.selectedId);
   if (!r) {
     box.classList.remove('open');
@@ -1155,9 +1188,17 @@ function selectFormation(id) {
   }
 }
 
-function closeDetail() {
+/** Hide the narrow-screen drawer without forgetting what is open. */
+function hideDrawer() {
   el('detail').classList.remove('open');
   el('backdrop').hidden = true;
+}
+
+/** Close the detail of the current tab: nothing stays selected, and the panel shows its placeholder again. */
+function closeDetail() {
+  state.selectedId = null;
+  document.querySelectorAll('.card.selected, .mrow.selected').forEach((n) => n.classList.remove('selected'));
+  renderDetail();
 }
 
 async function openMarked(id) {
@@ -1316,7 +1357,7 @@ function bindUi() {
 
   el('eventSelect').addEventListener('change', (e) => {
     state.eventId = e.target.value;
-    state.selectedId = null;
+    state.selected.all = state.selected.marked = null;
     eventPicker.sync();
     savePrefs();
     loadFormasi();
@@ -1339,7 +1380,9 @@ function bindUi() {
     if (btn) setLang(btn.dataset.lang);
   });
 
-  window.addEventListener('hashchange', () => onRoute(true));
+  window.addEventListener('popstate', () => onRoute(true));
+  document.addEventListener('click', onLinkClick);
+  document.querySelectorAll('.tab').forEach((a) => { a.href = routeHref(a.dataset.tab); });
   bindPages();
   el('filtersToggle').addEventListener('click', () => {
     const open = el('filters').classList.toggle('open');
@@ -1384,7 +1427,7 @@ function bindUi() {
 
   el('detail').addEventListener('click', async (e) => {
     const action = e.target.closest('[data-action]')?.dataset.action;
-    if (action === 'close') closeDetail();
+    if (action === 'close') { closeDetail(); el('main').focus({ preventScroll: true }); }
     else if (action === 'mark') toggleMark(state.selectedId);
     else if (action === 'copy') {
       try {
@@ -1405,7 +1448,8 @@ function bindUi() {
     if (closeAllInfoPopovers(true)) return;
     const openPicker = pickers.find((p) => p.isOpen());
     if (openPicker) { openPicker.close(true); return; }
-    if (!e.target.closest('.facet-panel')) closeDetail();
+    if (e.target.closest('input, textarea, select, .facet-panel')) return;
+    if (state.tab === 'all' || state.tab === 'marked') closeDetail();
   });
 
   el('exportXlsx').addEventListener('click', exportXlsx);
@@ -1679,7 +1723,7 @@ function showAllTabWith(mutate, selectId = null) {
   syncStaticInputs();
   savePrefs();
   applyFilters();
-  go(TAB_HASH.all);
+  go(routeHref('all'));
   if (selectId && state.byId.has(selectId)) selectFormation(selectId);
 }
 
@@ -1852,13 +1896,11 @@ function openOnboarding(step = 0) {
   bindUi();
   syncThemeButton();
   syncStaticInputs();
-  if (location.hash) {
-    const r = parseRoute(location.hash);
-    state.tab = r.tab;
-    state.route.agency = r.agency;
-  } else if (state.tab !== 'all') {
-    history.replaceState(null, '', TAB_HASH[state.tab]); // restore the last view from the saved prefs
-  }
+  migrateLegacyHash();
+  const r = parseRoute(location.pathname);
+  state.tab = r.tab;
+  state.route.agency = r.agency;
+  if (!r.known) history.replaceState(null, '', APP_BASE);
   renderTabs();
   if (state.tab === 'skb') renderSkbPage();
   renderDetail();

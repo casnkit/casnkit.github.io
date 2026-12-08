@@ -8,6 +8,7 @@ If BKN cannot be reached (e.g. it blocks the CI's IP range), the data files of t
 
 Layout of the output:
   index.html, app.js, ...        the UI, with window.SSCASN_STATIC = true injected
+  404.html                       a copy of index.html (GitHub Pages serves it for /agencies, /skb, ... deep links)
   api/events.json                same shape as GET /api/events
   api/applicants.json            applicant counts per agency (see applicants.py)
   api/skb.json                   SKB form/weights per agency and the selection schedule (see skb.py)
@@ -33,7 +34,7 @@ import server
 import skb
 
 ROOT = Path(__file__).resolve().parent
-INJECT_BEFORE = '<script src="i18n.js"></script>'
+INJECT_MARKER = "<!--static-flag-->"
 INJECT = "<script>window.SSCASN_STATIC = true;</script>\n  "
 
 
@@ -116,10 +117,14 @@ def main() -> int:
             shutil.copy2(src, out / src.name)
     index = out / "index.html"
     html = index.read_text(encoding="utf-8")
-    if INJECT_BEFORE not in html:
-        print("error: index.html no longer contains the i18n.js script tag", file=sys.stderr)
+    if INJECT_MARKER not in html:
+        print("error: index.html no longer contains the static-flag marker", file=sys.stderr)
         return 1
-    index.write_text(html.replace(INJECT_BEFORE, INJECT + INJECT_BEFORE, 1), encoding="utf-8")
+    html = html.replace(INJECT_MARKER, INJECT, 1)
+    index.write_text(html, encoding="utf-8")
+    # Pages has no server-side routing: a deep link such as /agencies/<name> is answered with 404.html. Serving the
+    # app itself there makes every route work on a direct visit or refresh.
+    (out / "404.html").write_text(html, encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
 
     # Event list: BKN first, previous snapshot as fallback

@@ -315,7 +315,11 @@ class Handler(BaseHTTPRequestHandler):
         rel = "index.html" if path in ("", "/") else path.lstrip("/")
         target = (WEB_DIR / rel).resolve()
         if WEB_DIR not in target.parents or not target.is_file():
-            return self.send_error_json(404, "Not found")
+            # Real-path routes (/agencies, /agencies/<name>, /skb, ...) belong to the app: serve index.html.
+            last = path.rstrip("/").rsplit("/", 1)[-1]
+            if path.startswith("/api/") or "." in last:
+                return self.send_error_json(404, "Not found")
+            target = WEB_DIR / "index.html"
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype.endswith("javascript"):
             ctype += "; charset=utf-8"

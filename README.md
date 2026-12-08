@@ -27,13 +27,15 @@ Requires Python 3.9+; standard library only, nothing to install.
   formations and following the active filters. For the national selection it also shows applicants / submissions per
   agency (with a total row that follows the filters) and a rough competition ratio (submitted ÷ the agency's total openings), and adds a small badge to shortlisted
   formations.
-- Agencies (`#/instansi`): one card per agency with openings, competition and SKB summary, and a profile page per
-  agency (`#/instansi/<name>`) with applicants, SKB format, top positions with income, top majors, formation types and
+- Agencies (`/agencies`): one card per agency with openings, competition and SKB summary, and a profile page per
+  agency (`/agencies/<name>`) with applicants, SKB format, top positions with income, top majors, formation types and
   the largest formations; every list links back into the filtered formation list.
-- SKB & schedule (`#/skb`): how the SKB works, the selection timeline with the current stage highlighted, and the SKB
+- SKB & schedule (`/skb`): how the SKB works, the selection timeline with the current stage highlighted, and the SKB
   components and weights of every agency (searchable, filterable). The formation details show the SKB group that
   applies to that position.
-- Each view has its own URL, so the browser Back button and shared links work. On phones the views sit in a bottom
+- Each view has its own URL (`/`, `/agencies`, `/skb`, `/statistics`, `/shortlist`), so the browser Back button and shared links work
+  (old `#/...` links are redirected). The detail panel is per tab: the Formations tab and the Shortlist tab each keep their
+  own open formation, and the ✕ (or Esc) closes it. On phones the views sit in a bottom
   navigation bar.
 - Bilingual UI: switch between Bahasa Indonesia (default) and English from the top bar (also applies to XLSX export).
 
@@ -93,6 +95,10 @@ without repository activity; re-enable it from the Actions tab if that happens.
   force-pushes it as one commit to the `gh-pages` branch of `origin`. Then set **Settings → Pages → Source: Deploy
   from a branch → gh-pages / (root)** and disable the workflow (Actions tab). Re-run `publish.bat` whenever you want
   fresh data, or schedule it with Windows Task Scheduler.
+
+The site uses real paths, which GitHub Pages cannot route on its own: the build also writes `404.html` (a copy of the app),
+so a direct visit or refresh on `/agencies/<name>` still loads it. The app finds its own base path (`/` or `/<repo>/`) at
+startup. Do not name a repo after a route (`agencies`, `skb`, `statistics`, `shortlist`).
 
 To test the static build locally: `py build_static.py` then `py -m http.server -d dist 8000`.
 

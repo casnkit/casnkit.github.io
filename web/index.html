@@ -11,7 +11,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <script>
+    // Routes are real paths (/agencies, /skb, ...). The app can live under a sub-path (a GitHub Pages project site),
+    // so the base is everything before the first known route segment. Assets are loaded from that base, because a
+    // relative URL would break on /agencies/<name>. (No <base> tag: it also changes how #fragment links resolve.)
+    (function () {
+      var routes = ['agencies', 'skb', 'statistics', 'shortlist'];
+      var segs = location.pathname.split('/');
+      var at = -1;
+      for (var i = 1; i < segs.length && at < 0; i++) if (routes.indexOf(segs[i]) !== -1) at = i;
+      var base = at < 0 ? location.pathname.replace(/[^/]*$/, '') : segs.slice(0, at).join('/') + '/';
+      window.SSCASN_BASE = base;
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = base + 'style.css';
+      document.head.appendChild(css);
+    })();
+  </script>
   <script>
     // Apply the saved theme and language before first paint to avoid a flash.
     try {
@@ -102,19 +118,19 @@
 
   <nav class="tabs" aria-label="Views" data-i18n-aria="viewsAria">
     <div class="tab-group" id="tabGroup">
-      <a class="tab" href="#/" data-tab="all">
+      <a class="tab" href="/" data-tab="all">
         <svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="tab-text" data-i18n="tabAll">Formations</span> <span class="pill" id="countAll">0</span>
       </a>
-      <a class="tab" href="#/instansi" data-tab="agencies">
+      <a class="tab" href="/agencies" data-tab="agencies">
         <svg class="i" aria-hidden="true"><use href="#i-building"/></svg><span class="tab-text" data-i18n="tabAgencies">Agencies</span>
       </a>
-      <a class="tab" href="#/skb" data-tab="skb">
+      <a class="tab" href="/skb" data-tab="skb">
         <svg class="i" aria-hidden="true"><use href="#i-clipboard"/></svg><span class="tab-text" data-i18n="tabSkb">SKB &amp; schedule</span>
       </a>
-      <a class="tab" href="#/statistik" data-tab="stats">
+      <a class="tab" href="/statistics" data-tab="stats">
         <svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="tab-text" data-i18n="tabStats">Statistics</span>
       </a>
-      <a class="tab" href="#/ditandai" data-tab="marked">
+      <a class="tab" href="/shortlist" data-tab="marked">
         <svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span class="tab-text" data-i18n="tabMarked">Shortlist</span> <span class="pill pill-star" id="countMarked">0</span>
       </a>
     </div>
@@ -223,10 +239,15 @@
 
   <div class="backdrop" id="backdrop" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-  <script src="i18n.js"></script>
-  <script src="xlsx.js"></script>
-  <script src="skb-rules.js"></script>
-  <script src="pages.js"></script>
-  <script src="app.js"></script>
+  <!--static-flag-->
+  <script>
+    // Same-order loading (async = false) from the base found in <head>.
+    ['i18n.js', 'xlsx.js', 'skb-rules.js', 'pages.js', 'app.js'].forEach(function (file) {
+      var s = document.createElement('script');
+      s.src = window.SSCASN_BASE + file;
+      s.async = false;
+      document.body.appendChild(s);
+    });
+  </script>
 </body>
 </html>

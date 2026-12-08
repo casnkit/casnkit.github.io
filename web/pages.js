@@ -1,4 +1,4 @@
-/* CASNKit: agency pages (#/instansi, #/instansi/<slug>), the SKB & schedule page (#/skb) and the SKB block in
+/* CASNKit: agency pages (/agencies, /agencies/<slug>), the SKB & schedule page (/skb) and the SKB block in
  * the formation details. Loaded before app.js; everything here runs only when app.js calls it, so it can use the
  * app's globals (state, t, esc, icon, nf, ...). */
 'use strict';
@@ -29,8 +29,17 @@ function agencySlug(name) {
   return slugify(name);
 }
 
+/** Where the app is served from: "/" locally, "/<repo>/" on a GitHub Pages project site (set in index.html). */
+const APP_BASE = window.SSCASN_BASE || '/';
+
+/** Real-path URLs: /agencies, /agencies/<slug>, /skb, /statistics, /shortlist. */
+const TAB_PATH = { all: '', agencies: 'agencies', skb: 'skb', stats: 'statistics', marked: 'shortlist' };
+function routeHref(tab) {
+  return APP_BASE + TAB_PATH[tab];
+}
+
 function agencyHref(name) {
-  return `#/instansi/${encodeURIComponent(agencySlug(name))}`;
+  return `${APP_BASE}agencies/${encodeURIComponent(agencySlug(name))}`;
 }
 
 /** Also accepts the SKB source's short id (e.g. "bps") while that data is loaded. */
@@ -165,7 +174,7 @@ function ratioBadgeHtml(name) {
   return `<span class="ratio-chip ${tier.key}"><span class="ratio-meter ${tier.key}" aria-hidden="true"><i></i><i></i><i></i></span>${esc(formatRatio(c.ratio))}<span class="sr-only"> (${esc(tier.label)})</span></span>`;
 }
 
-/* ---------------------------------------------------------------- #/instansi */
+/* ---------------------------------------------------------------- /agencies */
 
 function renderAgenciesView() {
   const box = el('viewAgencies');
@@ -224,7 +233,7 @@ function renderAgencyGrid() {
 function renderAgencyProfile(box, slug) {
   const a = agencyBySlug(slug);
   if (!a) {
-    box.innerHTML = `<nav class="page-back"><a href="#/instansi">${icon('left')}${esc(t('backToAgencies'))}</a></nav>
+    box.innerHTML = `<nav class="page-back"><a href="${routeHref('agencies')}">${icon('left')}${esc(t('backToAgencies'))}</a></nav>
       ${emptyHtml('building', esc(t('agencyNotFound')), esc(t('agencyNotFoundBody')))}`;
     return;
   }
@@ -277,7 +286,7 @@ function renderAgencyProfile(box, slug) {
     </section>`;
 
   box.innerHTML = `
-    <nav class="page-back"><a href="#/instansi">${icon('left')}${esc(t('backToAgencies'))}</a></nav>
+    <nav class="page-back"><a href="${routeHref('agencies')}">${icon('left')}${esc(t('backToAgencies'))}</a></nav>
     <header class="page-head profile-head">
       <div class="ph-title">
         <span class="ph-icon" aria-hidden="true">${icon('building')}</span>
@@ -348,7 +357,7 @@ function onAgenciesClick(e) {
   else if (act.dataset.pg === 'formation') showAllTabWith(only(), act.dataset.id);
 }
 
-/* ---------------------------------------------------------------- #/skb */
+/* ---------------------------------------------------------------- /skb */
 
 function todayWib() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()); // YYYY-MM-DD

@@ -432,7 +432,7 @@ select { cursor: pointer; }
 .detail-head h2 { font-size: 18px; padding-right: 36px; }
 .detail-head .agency { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: 13px; }
 .detail-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-.detail-close { display: none; position: absolute; right: 12px; top: 12px; }
+.detail-close { position: absolute; right: 12px; top: 12px; }
 .detail-body { padding: 16px 20px 24px; }
 .detail-body section { margin-bottom: 22px; }
 .detail-body h4 { display: flex; align-items: center; gap: 7px; font: 700 11.5px var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 9px; }
@@ -928,7 +928,6 @@ select { cursor: pointer; }
     transition: transform var(--t-med) ease-out, visibility 0s linear var(--t-med);
   }
   .detail.open { transform: none; visibility: visible; box-shadow: var(--shadow-md); transition-delay: 0s; }
-  .detail-close { display: inline-grid; }
 }
 @media (max-width: 1100px) {
   .stats-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
