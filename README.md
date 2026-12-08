@@ -100,6 +100,10 @@ The site uses real paths, which GitHub Pages cannot route on its own: the build 
 so a direct visit or refresh on `/agencies/<name>` still loads it. The app finds its own base path (`/` or `/<repo>/`) at
 startup. Do not name a repo after a route (`agencies`, `skb`, `statistics`, `shortlist`).
 
+`web/robots.txt` disallows all crawlers and `index.html` carries `noindex, nofollow`. Both are requests that well-behaved
+crawlers honour, not access control, and robots.txt only counts when it is served from the host root (a custom domain or
+an `<owner>.github.io` repo; on `<owner>.github.io/<repo>/` only the meta tag applies).
+
 To test the static build locally: `py build_static.py` then `py -m http.server -d dist 8000`.
 
 This is an unofficial tool. Always confirm details on the official SSCASN site before applying.

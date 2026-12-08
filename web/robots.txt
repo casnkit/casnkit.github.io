@@ -1,0 +1,3 @@
+# CASNKit is a personal, unofficial tool: please do not crawl or index it.
+User-agent: *
+Disallow: /
