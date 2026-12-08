@@ -10,6 +10,7 @@ Layout of the output:
   index.html, app.js, ...        the UI, with window.SSCASN_STATIC = true injected
   api/events.json                same shape as GET /api/events
   api/applicants.json            applicant counts per agency (see applicants.py)
+  api/skb.json                   SKB form/weights per agency and the selection schedule (see skb.py)
   api/formasi/<event>.json       same shape as GET /api/formasi/<event>; the bytes are gzipped (a .json name
                                  keeps hosts and filters from treating it as a binary download)
 """
@@ -29,6 +30,7 @@ from pathlib import Path
 
 import applicants
 import server
+import skb
 
 ROOT = Path(__file__).resolve().parent
 INJECT_BEFORE = '<script src="i18n.js"></script>'
@@ -65,34 +67,34 @@ def fetch_live(site_url: str, rel: str) -> bytes:
         raise server.UpstreamError(f"previous snapshot {rel} unavailable: {exc}") from exc
 
 
-def build_applicants(out: Path, site_url: str, events: list[dict]) -> None:
-    """Write api/applicants.json from the newest valid source. Never fails the build: the UI hides the columns."""
+def build_scraped(mod, name: str, out: Path, site_url: str, payload) -> None:
+    """Write api/<name>.json from the newest valid source (applicants.py / skb.py).
+
+    Never fails the build: without the file the UI simply leaves that information out.
+    """
     live = None
     try:
-        print("Fetching applicant counts", flush=True)
-        live = applicants.fetch_live()
-    except applicants.ApplicantsError as exc:
-        warn(f"applicant counts: live source unusable ({exc}); falling back to stored copies")
-    snapshot = applicants.load_file()
+        print(f"Fetching {name}", flush=True)
+        live = mod.fetch_live()
+    except (applicants.ApplicantsError, skb.SkbError) as exc:
+        warn(f"{name}: live source unusable ({exc}); falling back to stored copies")
+    snapshot = mod.load_file()
     previous = None
     if live is None:  # only needed when the live page failed; saves a request otherwise
         try:
-            previous = applicants.load_bytes(fetch_live(site_url, "api/applicants.json"))
+            previous = mod.load_bytes(fetch_live(site_url, f"api/{name}.json"))
         except server.UpstreamError:
             pass
     # Order matters on ties: live, then the committed snapshot, then whatever is currently published.
-    picked = applicants.newest([("live", live), ("committed snapshot", snapshot), ("published site", previous)])
+    picked = mod.newest([("live", live), ("committed snapshot", snapshot), ("published site", previous)])
     if picked is None:
-        warn("applicant counts: no valid source at all; the site will show no applicant columns")
+        warn(f"{name}: no valid source at all; the site will leave this information out")
         return
     label, data = picked
-    (out / "api" / "applicants.json").write_text(
-        json.dumps(applicants.to_output(data, applicants.find_national_event_id(events)), ensure_ascii=False),
-        encoding="utf-8",
-    )
-    print(f"  applicants: {len(data['rows'])} agencies, as of {data['as_of']} (from {label})", flush=True)
+    (out / "api" / f"{name}.json").write_text(json.dumps(payload(data), ensure_ascii=False), encoding="utf-8")
+    print(f"  {name}: as of {data['as_of']} (from {label})", flush=True)
     if label == "live" and (snapshot is None or data["as_of"] != snapshot["as_of"]):
-        applicants.save_snapshot(data)  # commit snapshots/applicants.json to keep this copy as the fallback
+        mod.save_snapshot(data)  # commit snapshots/<name>.json to keep this copy as the fallback
 
 
 def main() -> int:
@@ -175,7 +177,9 @@ def main() -> int:
     for name in reused:
         warn(f"{name}: showing the previous snapshot (BKN could not be reached)")
 
-    build_applicants(out, args.fallback_url, built)
+    national = applicants.find_national_event_id(built)
+    build_scraped(applicants, "applicants", out, args.fallback_url, lambda d: applicants.to_output(d, national))
+    build_scraped(skb, "skb", out, args.fallback_url, skb.to_output)
 
     events_json = {"events": built, "fetched_at": int(time.time() * 1000), "stale": bool(reused)}
     (out / "api" / "events.json").write_text(json.dumps(events_json, ensure_ascii=False), encoding="utf-8")

@@ -27,6 +27,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import applicants
+import skb
 
 ROOT = Path(__file__).resolve().parent
 WEB_DIR = ROOT / "web"
@@ -175,34 +176,36 @@ def get_formasi(event_id: str, refresh: bool) -> bytes:
         return blob
 
 
-APPLICANTS_TTL = 6 * 3600       # how often the live applicant page is re-read
-APPLICANTS_MIN_RETRY = 300      # never hit that site more than once per 5 minutes, even on failure
-_applicants_state = {"tried": 0.0}
+SCRAPE_TTL = 6 * 3600          # how often a scraped page (applicants.py, skb.py) is re-read
+SCRAPE_MIN_RETRY = 300         # never hit that site more than once per 5 minutes per page, even on failure
+SCRAPED = {"applicants": applicants, "skb": skb}
+_scrape_tried: dict[str, float] = {}
 
 
-def get_applicants(refresh: bool) -> dict | None:
-    """Newest valid copy of the applicant counts (live page, committed snapshot or last cached copy)."""
-    cache = CACHE_DIR / "applicants.json"
+def get_scraped(name: str, refresh: bool) -> dict | None:
+    """Newest valid copy of a scraped dataset (live page, committed snapshot or last cached copy)."""
+    mod = SCRAPED[name]
+    cache = CACHE_DIR / f"{name}.json"
     with _lock:
-        cached = applicants.load_file(cache)
-        age = time.time() - _applicants_state["tried"]
-        due = cached is None or time.time() - cache.stat().st_mtime > APPLICANTS_TTL or refresh
+        cached = mod.load_file(cache)
+        age = time.time() - _scrape_tried.get(name, 0.0)
+        due = cached is None or time.time() - cache.stat().st_mtime > SCRAPE_TTL or refresh
         live = None
-        if due and age > APPLICANTS_MIN_RETRY:
-            _applicants_state["tried"] = time.time()
+        if due and age > SCRAPE_MIN_RETRY:
+            _scrape_tried[name] = time.time()
             try:
-                live = applicants.fetch_live()
-            except applicants.ApplicantsError as exc:
-                print(f"warning: applicant counts not refreshed: {exc}", file=sys.stderr)
-        snapshot = applicants.load_file()
-        picked = applicants.newest([("live", live), ("cache", cached), ("committed snapshot", snapshot)])
+                live = mod.fetch_live()
+            except (applicants.ApplicantsError, skb.SkbError) as exc:
+                print(f"warning: {name} not refreshed: {exc}", file=sys.stderr)
+        snapshot = mod.load_file()
+        picked = mod.newest([("live", live), ("cache", cached), ("committed snapshot", snapshot)])
         if picked is None:
             return None
         label, data = picked
         if label == "live":
             atomic_write(cache, json.dumps(data, ensure_ascii=False).encode("utf-8"))
             if snapshot is None or data["as_of"] != snapshot["as_of"]:
-                applicants.save_snapshot(data)  # keeps the newest numbers as the committed fallback
+                mod.save_snapshot(data)  # keeps the newest copy as the committed fallback
         return data
 
 
@@ -273,10 +276,15 @@ class Handler(BaseHTTPRequestHandler):
                         events = load_cached("events.json", EVENTS_TTL, False, "event")[0]["data"]
                 except UpstreamError:
                     events = []  # still serve the numbers; the UI just cannot tell which event they belong to
-                data = get_applicants(refresh)
+                data = get_scraped("applicants", refresh)
                 if data is None:
                     return self.send_error_json(404, "No applicant data available")
                 return self.send_json(applicants.to_output(data, applicants.find_national_event_id(events)))
+            if url.path == "/api/skb":
+                data = get_scraped("skb", refresh)
+                if data is None:
+                    return self.send_error_json(404, "No SKB data available")
+                return self.send_json(skb.to_output(data))
             if url.path == "/api/marks":
                 return self.send_json(read_marks())
             return self.serve_static(url.path)

@@ -27,6 +27,14 @@ Requires Python 3.9+; standard library only, nothing to install.
   formations and following the active filters. For the national selection it also shows applicants / submissions per
   agency and a rough competition ratio (submitted ÷ the agency's total openings), and adds a small badge to shortlisted
   formations.
+- Agencies (`#/instansi`): one card per agency with openings, competition and SKB summary, and a profile page per
+  agency (`#/instansi/<name>`) with applicants, SKB format, top positions with income, top majors, formation types and
+  the largest formations; every list links back into the filtered formation list.
+- SKB & schedule (`#/skb`): how the SKB works, the selection timeline with the current stage highlighted, and the SKB
+  components and weights of every agency (searchable, filterable). The formation details show the SKB group that
+  applies to that position.
+- Each view has its own URL, so the browser Back button and shared links work. On phones the views sit in a bottom
+  navigation bar.
 - Bilingual UI: switch between Bahasa Indonesia (default) and English from the top bar (also applies to XLSX export).
 
 ## Data and storage
@@ -48,6 +56,18 @@ data older than what we already have is ignored. If the page is down, blocked or
 the live page, `snapshots/applicants.json` (commit it to keep a fallback) and the currently published site is used; if
 there is none, the applicant columns are simply left out. A local run that finds newer numbers updates the snapshot
 file: commit it.
+
+## SKB format and schedule
+
+Agencies publish their SKB components only inside PDF announcements. <https://formasi-cpns.web.id/skb-cpns-2026>
+reads those PDFs and lists the result; CASNKit parses that page (`skb.py`) the same careful way as the applicant counts:
+every group's weights must add up to 100%, the schedule must parse into real dates, and an older copy never replaces a
+newer one. The fallback chain is the live page, `snapshots/skb.json` (commit it) and the published site; without any
+valid copy the SKB parts are simply left out.
+
+Some agencies split their SKB by position group ("Polisi Kehutanan Ahli Pertama", "Jabatan selain guru", ...). Which
+group a formation belongs to is decided by `web/skb-rules.js`. If the source renames or adds a group that the rules do
+not recognise, that agency's formations show all of its groups instead of a guess: update the rules when that happens.
 
 ## Deploy to GitHub Pages (free, no database)
 

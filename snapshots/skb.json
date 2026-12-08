@@ -1,0 +1,1164 @@
+{
+ "as_of": "2026-12-08",
+ "schedule": [
+  {
+   "label": "Pengumuman seleksi",
+   "start": "2026-11-25",
+   "end": "2026-12-09"
+  },
+  {
+   "label": "Pendaftaran",
+   "start": "2026-11-27",
+   "end": "2026-12-21"
+  },
+  {
+   "label": "Hasil administrasi",
+   "start": "2027-01-05",
+   "end": "2027-01-08"
+  },
+  {
+   "label": "Pelaksanaan SKD",
+   "start": "2027-02-02",
+   "end": "2027-02-21"
+  },
+  {
+   "label": "Hasil SKD",
+   "start": "2027-03-01",
+   "end": "2027-03-07"
+  },
+  {
+   "label": "Pilih lokasi SKB CAT",
+   "start": "2027-03-18",
+   "end": "2027-03-20"
+  },
+  {
+   "label": "Pelaksanaan SKB (CAT)",
+   "start": "2027-03-30",
+   "end": "2027-04-06"
+  },
+  {
+   "label": "SKB non-CAT",
+   "start": "2027-04-03",
+   "end": "2027-04-12"
+  },
+  {
+   "label": "Pengumuman hasil CPNS",
+   "start": "2027-04-15",
+   "end": "2027-04-20"
+  }
+ ],
+ "schedule_note": "Surat BKN 7758/B-KS.04.01/SD/K/2026. Jadwal dapat berubah.",
+ "rules_doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/00-kepmenpanrb-674-2026.pdf",
+ "agencies": [
+  {
+   "slug": "kemdiktisaintek",
+   "name": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi",
+   "groups": [
+    {
+     "label": "Jabatan fungsional dosen",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 80,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      },
+      {
+       "name": "Praktik mengajar (microteaching)",
+       "weight": 10,
+       "eliminating": true
+      }
+     ],
+     "gates": [],
+     "note": "CAT BKN memuat etika dan Tri Dharma perguruan tinggi, literasi bahasa Inggris, penalaran dan pemecahan masalah, serta dimensi psikologi. Wawancara dan praktik mengajar daring lewat video conference. Ambang batas praktik mengajar 12,5 dari skor 25. Tidak mengikuti salah satu subtes berarti gugur.",
+     "status": "verified",
+     "doc_no": "4471/DST/A3/KP.01.00/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/28-kemdiktisaintek.pdf",
+     "checked": "2026-12-08"
+    },
+    {
+     "label": "Jabatan fungsional guru",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Psikotes",
+       "weight": 10,
+       "eliminating": true
+      },
+      {
+       "name": "Praktik mengajar (microteaching)",
+       "weight": 30,
+       "eliminating": true
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Ambang batas praktik mengajar 80 dari skor 100. Gugur juga jika hasil psikotes \"tidak direkomendasikan\" atau tidak mengikuti salah satu subtes.",
+     "status": "verified",
+     "doc_no": "4471/DST/A3/KP.01.00/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/28-kemdiktisaintek.pdf",
+     "checked": "2026-12-08"
+    },
+    {
+     "label": "Jabatan selain dosen dan guru",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Pengumuman hanya menyebut SKB tambahan untuk dosen dan untuk formasi SMA Unggul Garuda Baru, jadi jabatan di kampus dan kementerian disimpulkan CAT BKN saja. Pengecualian: tenaga kependidikan dan tenaga kesehatan di SMA Unggul Garuda Baru (pranata laboratorium pendidikan, penelaah teknis kebijakan, pengolah data dan informasi, dokter, perawat, nutrisionis, psikolog, pustakawan) memakai CAT BKN 80%, psikotes 10% (menggugurkan), dan wawancara 10%.",
+     "status": "verified",
+     "doc_no": "4471/DST/A3/KP.01.00/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/28-kemdiktisaintek.pdf",
+     "checked": "2026-12-08"
+    }
+   ]
+  },
+  {
+   "slug": "kemendikdasmen",
+   "name": "Kementerian Pendidikan Dasar dan Menengah",
+   "groups": [
+    {
+     "label": "Jabatan fungsional guru",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Praktik mengajar",
+       "weight": 35,
+       "eliminating": false
+      },
+      {
+       "name": "Kemampuan bahasa Inggris",
+       "weight": 15,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Praktik mengajar dan bahasa Inggris tidak menggugurkan, tetapi peserta yang tidak mengikuti salah satu subtes dinyatakan gugur.",
+     "status": "verified",
+     "doc_no": "26289/B/MDM.A/KP.01.01/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/29-kemendikdasmen.pdf",
+     "checked": "2026-12-01"
+    },
+    {
+     "label": "Jabatan selain guru",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Pengumuman hanya menyebut SKB tambahan untuk guru, jadi jabatan lain disimpulkan CAT BKN saja.",
+     "status": "verified",
+     "doc_no": "26289/B/MDM.A/KP.01.01/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/29-kemendikdasmen.pdf",
+     "checked": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "slug": "kemenkes",
+   "name": "Kementerian Kesehatan",
+   "groups": [
+    {
+     "label": "Dokter, dokter gigi, dan dokter pendidik klinis",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 65,
+       "eliminating": false
+      },
+      {
+       "name": "Portofolio",
+       "weight": 25,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Portofolio dan wawancara tidak menggugurkan.",
+     "status": "verified",
+     "doc_no": "KP.01.02/A/19423/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/23-kemenkes.pdf",
+     "checked": "2026-12-01"
+    },
+    {
+     "label": "Jabatan selain dokter dan dokter gigi",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Hanya CAT BKN.",
+     "status": "verified",
+     "doc_no": "KP.01.02/A/19423/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/23-kemenkes.pdf",
+     "checked": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "slug": "kemenag",
+   "name": "Kementerian Agama",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Praktik dan sikap kerja berwawasan moderasi beragama",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara moderasi beragama",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "1/SJ/KP.00.1/Peng/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/24-kemenag.pdf",
+     "checked": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "slug": "kemenhut",
+   "name": "Kementerian Kehutanan",
+   "groups": [
+    {
+     "label": "Polisi Kehutanan Ahli Pertama",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 60,
+       "eliminating": false
+      },
+      {
+       "name": "Kesamaptaan",
+       "weight": 30,
+       "eliminating": false
+      },
+      {
+       "name": "Sertifikat kompetensi",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [
+      {
+       "name": "Tes kesehatan",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      }
+     ],
+     "note": "Di bagian persyaratan, sertifikat disebut sebagai tambahan 10% dari nilai maksimal SKB. Di tabel bobot, sertifikat tercatat sebagai komponen 10%.",
+     "status": "verified",
+     "doc_no": "PG.2/MENHUT-SETJEN/ROSDM/PEG.02/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/01-kemenhut.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Polisi Kehutanan Terampil dan Pemula",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Kesamaptaan",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Sertifikat kompetensi",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [
+      {
+       "name": "Tes kesehatan",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      }
+     ],
+     "note": "Di bagian persyaratan, sertifikat disebut sebagai tambahan 10% dari nilai maksimal SKB. Di tabel bobot, sertifikat tercatat sebagai komponen 10%.",
+     "status": "verified",
+     "doc_no": "PG.2/MENHUT-SETJEN/ROSDM/PEG.02/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/01-kemenhut.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Manggala Agni Terampil dan Pemula",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Kesamaptaan",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Sertifikat kompetensi",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Tes kesehatan ditulis MS/TMS di tabel bobot, sedangkan uraian tesnya hanya mewajibkan surat sehat. Di bagian persyaratan, sertifikat disebut sebagai tambahan 10% dari nilai maksimal SKB. Di tabel bobot, sertifikat tercatat sebagai komponen 10%.",
+     "status": "verified",
+     "doc_no": "PG.2/MENHUT-SETJEN/ROSDM/PEG.02/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/01-kemenhut.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Pengendali Ekosistem Hutan, Penyuluh Kehutanan, Pelatih dan Perawat Satwa Liar",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 90,
+       "eliminating": false
+      },
+      {
+       "name": "Sertifikat kompetensi",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Di bagian persyaratan, sertifikat disebut sebagai tambahan 10% dari nilai maksimal SKB. Di tabel bobot, sertifikat tercatat sebagai komponen 10%.",
+     "status": "verified",
+     "doc_no": "PG.2/MENHUT-SETJEN/ROSDM/PEG.02/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/01-kemenhut.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Jabatan di luar bidang kehutanan",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Pengumuman tidak mencantumkan SKB tambahan untuk kelompok ini.",
+     "status": "verified",
+     "doc_no": "PG.2/MENHUT-SETJEN/ROSDM/PEG.02/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/01-kemenhut.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "bpkp",
+   "name": "Badan Pengawasan Keuangan dan Pembangunan",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Psikotes",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Nilai ambang batas psikotes 61.",
+     "status": "verified",
+     "doc_no": "KP.00.01/PENG-2/SU/02/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/10-bpkp.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "kemenkop",
+   "name": "Kementerian Koperasi",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Pengumuman hanya menyebut SKB dengan CAT.",
+     "status": "verified",
+     "doc_no": "12/Pum/SM.KOP/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/14-kemenkop.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "bgn",
+   "name": "Badan Gizi Nasional",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "80 atau 100 soal tergantung jabatan, 90 menit. Tidak ada tes tambahan di bagian SKB pengumuman.",
+     "status": "verified",
+     "doc_no": "001/PANSELNAS.BGN/XI/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/15-bgn.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "ma",
+   "name": "Mahkamah Agung",
+   "groups": [
+    {
+     "label": "Analis Perkara Peradilan/Calon Hakim",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Potensi akademik tertulis",
+       "weight": 25,
+       "eliminating": false
+      },
+      {
+       "name": "Psikotes",
+       "weight": 15,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Calon Hakim Agama: komponen 10% berupa wawancara dan membaca kitab kuning.",
+     "status": "verified",
+     "doc_no": "34/SEK/PENG.KP1.1.2/XI/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/06-ma.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Pengadministrasi Perkantoran/Petugas Pengamanan Persidangan",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Kesamaptaan",
+       "weight": 30,
+       "eliminating": true
+      },
+      {
+       "name": "Psikotes",
+       "weight": 10,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "34/SEK/PENG.KP1.1.2/XI/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/06-ma.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Selain dua kelompok di atas",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Potensi akademik MA dan peradilan",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "34/SEK/PENG.KP1.1.2/XI/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/06-ma.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "kemenpora",
+   "name": "Kementerian Pemuda dan Olahraga",
+   "groups": [
+    {
+     "label": "",
+     "components": [],
+     "gates": [],
+     "note": "Dokumen pengumuman yang memuat bentuk dan bobot SKB belum kami temukan.",
+     "status": "unavailable",
+     "doc_no": "",
+     "doc_url": "",
+     "checked": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "slug": "kejaksaan",
+   "name": "Kejaksaan Agung",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Praktik kerja",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [
+      {
+       "name": "Tes kesehatan (jasmani, jiwa, psikotes)",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      }
+     ],
+     "note": "",
+     "status": "verified",
+     "doc_no": "PENG-1/C/Cp.2/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/11-kejaksaan.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "bps",
+   "name": "Badan Pusat Statistik",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Tidak ada tes tambahan: SKB hanya CAT BKN dengan bobot 60% dari nilai akhir. Usia maksimal 35 tahun untuk semua pelamar, IPK minimal 2,75.",
+     "status": "verified",
+     "doc_no": "B-2/02000/KP.100/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/12-bps.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "bpk",
+   "name": "Badan Pemeriksa Keuangan",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Psikologi lanjutan",
+       "weight": 25,
+       "eliminating": true
+      },
+      {
+       "name": "Psikiatri",
+       "weight": 15,
+       "eliminating": true
+      },
+      {
+       "name": "Wawancara pengguna",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "SKB CAT terdiri dari Tes Kemampuan Umum dan Tes Kemampuan Khusus. Nilai ambang psikologi lanjutan dan psikiatri masing-masing 51.",
+     "status": "verified",
+     "doc_no": "01/B/S.Peng/SETJEN/KPG.02.01/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/09-bpk.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "kkp",
+   "name": "Kementerian Kelautan dan Perikanan",
+   "groups": [
+    {
+     "label": "Awak kapal negara (kepelautan)",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Potensi dan kepribadian",
+       "weight": 20,
+       "eliminating": false
+      },
+      {
+       "name": "Fisik dan kesamaptaan",
+       "weight": 30,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "B.1389/SJ/KP.310/XI/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/17-kkp.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Selain awak kapal, S-2/S-1/D-IV/Pendidikan Profesi",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Potensi dan kepribadian",
+       "weight": 10,
+       "eliminating": false
+      },
+      {
+       "name": "Situational Judgement Test",
+       "weight": 20,
+       "eliminating": false
+      },
+      {
+       "name": "Tes IQ",
+       "weight": 20,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "B.1389/SJ/KP.310/XI/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/17-kkp.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Selain awak kapal, D-III dan SMA/SMK/sederajat",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Potensi dan kepribadian",
+       "weight": 20,
+       "eliminating": false
+      },
+      {
+       "name": "Situational Judgement Test",
+       "weight": 30,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "B.1389/SJ/KP.310/XI/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/17-kkp.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "kemenkum",
+   "name": "Kementerian Hukum",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "100 soal dalam 90 menit, nilai maksimal 500. Tidak ada tes tambahan di pengumuman.",
+     "status": "verified",
+     "doc_no": "SEK.2-KP.02.01-326",
+     "doc_url": "https://casn.kemenkum.go.id/pengumuman/pengumuman-seleksi-pengadaan-cpns-kementerian-hukum-t-a-2026",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "kemenimipas",
+   "name": "Kementerian Imigrasi dan Pemasyarakatan",
+   "groups": [
+    {
+     "label": "Pemeriksa Keimigrasian Pemula dan Pengaman Pemasyarakatan Pemula",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Kesamaptaan",
+       "weight": 30,
+       "eliminating": true
+      },
+      {
+       "name": "Tes kesehatan",
+       "weight": 10,
+       "eliminating": true
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "SDM/SA.02.01/19/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/25-kemenimipas.pdf",
+     "checked": "2026-12-01"
+    },
+    {
+     "label": "Pranata Komputer dan Widyaiswara",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Praktik kerja",
+       "weight": 30,
+       "eliminating": false
+      },
+      {
+       "name": "Tes kesehatan",
+       "weight": 15,
+       "eliminating": true
+      },
+      {
+       "name": "Wawancara",
+       "weight": 5,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "SDM/SA.02.01/19/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/25-kemenimipas.pdf",
+     "checked": "2026-12-01"
+    },
+    {
+     "label": "Jabatan lainnya, semua jenjang",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 70,
+       "eliminating": false
+      },
+      {
+       "name": "Tes kesehatan",
+       "weight": 20,
+       "eliminating": true
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "SDM/SA.02.01/19/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/25-kemenimipas.pdf",
+     "checked": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "slug": "kemenham",
+   "name": "Kementerian Hak Asasi Manusia",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Praktik kerja",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "",
+     "status": "verified",
+     "doc_no": "SEK-1143.KP.02.01 TAHUN 2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/12-kemenham.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "bin",
+   "name": "Badan Intelijen Negara",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "Tes psikologi",
+       "weight": 70,
+       "eliminating": true
+      },
+      {
+       "name": "Tes kesehatan fisik dan jiwa",
+       "weight": 25,
+       "eliminating": true
+      },
+      {
+       "name": "Kesegaran jasmani",
+       "weight": 5,
+       "eliminating": true
+      }
+     ],
+     "gates": [],
+     "note": "Tanpa CAT, terpusat di Jakarta. Gugur jika nilai psikologi 54 ke bawah, Status Kesehatan 4, atau nilai jasmani 40 ke bawah. Ada juga tes mental ideologi (Memenuhi/Tidak Memenuhi Syarat), pemeriksaan bakat dan minat (tidak menggugurkan), dan sidang Pantukhir.",
+     "status": "verified",
+     "doc_no": "PENG-01/PANSEL CPNS/XI/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/27-bin.pdf",
+     "checked": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "slug": "kemendukbangga",
+   "name": "Kementerian Kependudukan dan Pembangunan Keluarga",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 100,
+       "eliminating": false
+      }
+     ],
+     "gates": [],
+     "note": "Tidak ada tes tambahan: SKB hanya CAT BKN dengan bobot 60% dari nilai akhir. Wajib TOEFL (ITP/prediction) minimal 450 atau IELTS 5.0 dari 2 tahun terakhir (kecuali kebutuhan putra/putri Papua); IPK minimal 3,00 (putra/putri Papua 2,75); usia maksimal 35 tahun.",
+     "status": "verified",
+     "doc_no": "7608/KP.02.02/B4/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/19-kemendukbangga.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "kemlu",
+   "name": "Kementerian Luar Negeri",
+   "groups": [
+    {
+     "label": "Diplomat, Penata Kanselerai, Pranata Informasi Diplomatik",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Bahasa asing",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Esai dan wawancara substansi",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [
+      {
+       "name": "Kesehatan fisik dan psikis",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      }
+     ],
+     "note": "",
+     "status": "verified",
+     "doc_no": "PENGUMUMAN/00006/KP/11/2026/03",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/20-kemlu.pdf",
+     "checked": "2026-11-30"
+    },
+    {
+     "label": "Jabatan fungsional lain dan jabatan pelaksana",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Tes esai",
+       "weight": 40,
+       "eliminating": false
+      },
+      {
+       "name": "Wawancara substansi",
+       "weight": 10,
+       "eliminating": false
+      }
+     ],
+     "gates": [
+      {
+       "name": "Kesehatan fisik dan psikis",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      }
+     ],
+     "note": "",
+     "status": "verified",
+     "doc_no": "PENGUMUMAN/00006/KP/11/2026/03",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/20-kemlu.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "kemenkeu",
+   "name": "Kementerian Keuangan",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Psikotes",
+       "weight": 30,
+       "eliminating": true
+      },
+      {
+       "name": "Tes Kesehatan dan Kebugaran (TKK)",
+       "weight": 20,
+       "eliminating": true
+      }
+     ],
+     "gates": [],
+     "note": "Psikotes dan TKK menggugurkan bagi yang tidak memenuhi aspek psikologis atau kriteria kesehatan yang dipersyaratkan; berlaku untuk semua jenis kebutuhan (umum, cum laude, disabilitas, putra/putri Papua). Nilai SKD CPNS 2024 boleh dipakai sesuai KepmenPANRB 674/2026.",
+     "status": "verified",
+     "doc_no": "PENG-1/PANREK/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/21-kemenkeu.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "kementan",
+   "name": "Kementerian Pertanian",
+   "groups": [
+    {
+     "label": "",
+     "components": [],
+     "gates": [],
+     "note": "Pengumuman hanya menyebut bobot SKB 60% dari nilai akhir, tanpa rincian bentuk tes.",
+     "status": "unavailable",
+     "doc_no": "B-3728/KP.110/A2/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/26-kementan.pdf",
+     "checked": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "slug": "bssn",
+   "name": "Badan Siber dan Sandi Negara",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 50,
+       "eliminating": false
+      },
+      {
+       "name": "Seleksi potensi",
+       "weight": 50,
+       "eliminating": false
+      }
+     ],
+     "gates": [
+      {
+       "name": "Seleksi kesehatan",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      },
+      {
+       "name": "Penelitian personel",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      }
+     ],
+     "note": "",
+     "status": "verified",
+     "doc_no": "PENG.102/BSSN/SU/KP.02.01/11/2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/16-bssn.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "slug": "polri",
+   "name": "Kepolisian Negara Republik Indonesia",
+   "groups": [
+    {
+     "label": "",
+     "components": [
+      {
+       "name": "CAT BKN",
+       "weight": 70,
+       "eliminating": false
+      },
+      {
+       "name": "Psikologi Polri",
+       "weight": 30,
+       "eliminating": false
+      }
+     ],
+     "gates": [
+      {
+       "name": "Pemeriksaan kesehatan",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      },
+      {
+       "name": "Penelusuran mental kepribadian",
+       "detail": "tanpa bobot, menggugurkan",
+       "eliminating": true
+      }
+     ],
+     "note": "Pemeriksaan kesehatan dan PMK dinilai memenuhi/tidak memenuhi syarat. Nilai minimal PMK 60.",
+     "status": "verified",
+     "doc_no": "PENG/33/XI/KEP./2026",
+     "doc_url": "https://formasi-cpns.web.id/static/pdf/skb-2026/22-polri.pdf",
+     "checked": "2026-11-30"
+    }
+   ]
+  }
+ ],
+ "source_url": "https://formasi-cpns.web.id/skb-cpns-2026",
+ "source_label": "formasi-cpns.web.id (dibaca dari pengumuman instansi)"
+}

@@ -52,7 +52,18 @@ const state = {
   applicants: null,           // { event_id, as_of, rows, by_instansi, source_url, source_label } or null
   instansiQuota: new Map(),   // agency -> total openings of ALL its formations in the loaded event
   statsSort: { key: 'kuota', dir: -1 },
+  skb: null,                  // { as_of, schedule, agencies, byInstansi, ... } from /api/skb, or null
+  skbFailed: false,
+  route: { agency: null },    // #/instansi/<slug>
+  agencyQuery: '',
+  agencySort: 'kuota',
+  skbQuery: '',
+  skbFilter: 'all',
 };
+
+/** Views and their URL hashes (#/instansi/<slug> is the agency profile). */
+const TAB_HASH = { all: '#/', agencies: '#/instansi', skb: '#/skb', stats: '#/statistik', marked: '#/ditandai' };
+const PAGE_TABS = new Set(['agencies', 'skb']);  // single-column pages without filters and detail panel
 
 /* ---------------------------------------------------------------- i18n */
 
@@ -114,6 +125,8 @@ function setLang(lang) {
     renderTabs();
     renderFilterPanel();
     if (state.tab === 'marked') renderMarked();
+    else if (state.tab === 'agencies') renderAgenciesView();
+    else if (state.tab === 'skb') renderSkbPage();
     renderDetail();
   }
 }
@@ -179,10 +192,12 @@ async function staticApi(path) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   }
-  if (url.pathname.endsWith('/api/applicants')) {
-    const res = await fetch('api/applicants.json');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
+  for (const name of ['applicants', 'skb']) {
+    if (url.pathname.endsWith(`/api/${name}`)) {
+      const res = await fetch(`api/${name}.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
   }
   const m = url.pathname.match(/\/api\/formasi\/([^/]+)$/);
   if (!m) throw new Error('Not available in the static build');
@@ -239,7 +254,7 @@ function loadPrefs() {
     }
     state.filters = base;
     state.sort = p.sort || 'default';
-    state.tab = ['marked', 'stats'].includes(p.tab) ? p.tab : 'all';
+    state.tab = Object.hasOwn(TAB_HASH, p.tab) ? p.tab : 'all';
     state.eventId = p.eventId || null;
   } catch { /* ignore broken prefs */ }
 }
@@ -829,6 +844,8 @@ function renderAll() {
   renderFilterPanel();
   if (state.tab === 'all') renderList();
   else if (state.tab === 'stats') renderStats();
+  else if (state.tab === 'agencies') renderAgenciesView();
+  else if (state.tab === 'skb') renderSkbPage();
   else renderMarked();
   renderDetail();
 }
@@ -839,18 +856,68 @@ function renderCounts() {
 }
 
 function renderTabs() {
-  document.querySelectorAll('.tab').forEach((t) => {
-    const on = t.dataset.tab === state.tab;
-    t.classList.toggle('active', on);
-    t.setAttribute('aria-selected', String(on));
+  document.querySelectorAll('.tab').forEach((tab) => {
+    const on = tab.dataset.tab === state.tab;
+    tab.classList.toggle('active', on);
+    if (on) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
   });
   el('viewAll').hidden = state.tab !== 'all';
   el('viewStats').hidden = state.tab !== 'stats';
   el('viewMarked').hidden = state.tab !== 'marked';
-  // The filters drive both the list and the statistics; only the shortlist ignores them.
-  el('layout').classList.toggle('no-filters', state.tab === 'marked');
-  el('layout').classList.toggle('no-detail', state.tab === 'stats');
-  el('filtersToggle').hidden = state.tab === 'marked';
+  el('viewAgencies').hidden = state.tab !== 'agencies';
+  el('viewSkb').hidden = state.tab !== 'skb';
+  const page = PAGE_TABS.has(state.tab);
+  // The filters drive the list and the statistics; the shortlist and the agency/SKB pages ignore them.
+  el('layout').classList.toggle('page-mode', page);
+  el('layout').classList.toggle('no-filters', state.tab === 'marked' || page);
+  el('layout').classList.toggle('no-detail', state.tab === 'stats' || page);
+  const withFilters = state.tab === 'all' || state.tab === 'stats';
+  el('filtersToggle').hidden = !withFilters;
+  document.querySelector('.tabs').classList.toggle('no-toggle', !withFilters);
+}
+
+/** Render whatever the current view needs; works before the formations have loaded, too. */
+function renderCurrentView() {
+  if (state.rows.length && !state.loading) { renderAll(); return; }
+  renderCounts();
+  renderTabs();
+  if (state.tab === 'marked') renderMarked();
+  else if (state.tab === 'agencies') renderAgenciesView();
+  else if (state.tab === 'skb') renderSkbPage();
+  renderDetail();
+}
+
+/* ---------------------------------------------------------------- routing (#/...) */
+
+function parseRoute(hash) {
+  const parts = String(hash).replace(/^#\/?/, '').split('/').filter(Boolean).map((p) => {
+    try { return decodeURIComponent(p); } catch { return p; }
+  });
+  const tab = { instansi: 'agencies', skb: 'skb', statistik: 'stats', ditandai: 'marked' }[parts[0]] || 'all';
+  return { tab, agency: tab === 'agencies' ? parts[1] || null : null };
+}
+
+/** Navigate inside the app; renders right away (pushState does not fire hashchange). */
+function go(hash) {
+  if (location.hash !== hash) history.pushState(null, '', hash);
+  onRoute(true);
+}
+
+function onRoute(userNav = false) {
+  const r = parseRoute(location.hash);
+  const changed = r.tab !== state.tab || r.agency !== state.route.agency;
+  state.tab = r.tab;
+  state.route.agency = r.agency;
+  savePrefs();
+  if (PAGE_TABS.has(state.tab) || state.tab === 'stats') closeDetail();
+  renderCurrentView();
+  if (changed && (userNav || PAGE_TABS.has(state.tab))) {
+    window.scrollTo({ top: 0 });
+    // Move focus to the new page's heading for keyboard and screen-reader users.
+    const h = document.querySelector(`#${state.tab === 'agencies' ? 'viewAgencies' : 'viewSkb'} h1`);
+    if (PAGE_TABS.has(state.tab) && h) h.focus({ preventScroll: true });
+  }
 }
 
 function typeBadge(type) {
@@ -1029,7 +1096,7 @@ function renderDetail() {
     <div class="detail-head">
       <button class="icon-btn detail-close" type="button" data-action="close" aria-label="${esc(t('closeDetails'))}">${icon('x')}</button>
       <h2>${esc(r.nama_jabatan)}</h2>
-      <div class="agency">${icon('building')}<span>${esc(r.instansi)}${r.jabatan_kode ? ' · ' + esc(r.jabatan_kode) : ''}</span></div>
+      <div class="agency">${icon('building')}<span><a href="${agencyHref(r.instansi)}" title="${esc(t('detailAgencyLink'))}">${esc(r.instansi)}</a>${r.jabatan_kode ? ' · ' + esc(r.jabatan_kode) : ''}</span></div>
       <div class="detail-actions">
         <button class="btn ${mark ? 'starred' : 'primary'}" type="button" data-action="mark" aria-pressed="${mark ? 'true' : 'false'}">
           ${icon('star')}${esc(mark ? t('inShortlistRemove') : t('addShortlist'))}</button>
@@ -1049,6 +1116,7 @@ function renderDetail() {
           ${competitionFact(r)}
         </div>
       </section>
+      ${skbDetailSection(r)}
       <section>
         <h4>${icon('pin')}${esc(t('sectionLocation'))}</h4>
         <ul class="crumbs">${splitPipe(r.lokasi_formasi).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
@@ -1271,11 +1339,8 @@ function bindUi() {
     if (btn) setLang(btn.dataset.lang);
   });
 
-  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
-    state.tab = t.dataset.tab;
-    savePrefs();
-    renderAll();
-  }));
+  window.addEventListener('hashchange', () => onRoute(true));
+  bindPages();
   el('filtersToggle').addEventListener('click', () => {
     const open = el('filters').classList.toggle('open');
     el('filtersToggle').setAttribute('aria-expanded', String(open));
@@ -1389,7 +1454,24 @@ async function loadApplicants() {
   if (!state.rows.length) return;
   if (state.tab === 'stats') renderStats();
   else if (state.tab === 'marked') renderMarked();
+  else if (state.tab === 'agencies') renderAgenciesView();
   if (state.selectedId) renderDetail();
+}
+
+async function loadSkb() {
+  try {
+    const data = await api('/api/skb');
+    if (!data || !Array.isArray(data.agencies) || !data.agencies.length) throw new Error('empty response');
+    data.byInstansi = new Map(data.agencies.map((a) => [a.instansi, a]));
+    state.skb = data;
+    state.skbFailed = false;
+  } catch (e) {
+    state.skb = null; // the SKB page shows an error; details and agency pages leave the SKB out
+    state.skbFailed = true;
+    console.info('SKB data unavailable:', e.message);
+  }
+  if (PAGE_TABS.has(state.tab)) renderCurrentView();
+  else if (state.selectedId) renderDetail();
 }
 
 /** Applicant numbers only describe the national selection, and the quota map only the loaded event. */
@@ -1584,14 +1666,14 @@ function renderStats() {
     </div>`;
 }
 
-function showAllTabWith(mutate) {
+/** Change the filters, then show the formation list (optionally with one formation opened). */
+function showAllTabWith(mutate, selectId = null) {
   mutate(state.filters);
-  state.tab = 'all';
   syncStaticInputs();
   savePrefs();
   applyFilters();
-  renderAll();
-  window.scrollTo({ top: 0 });
+  go(TAB_HASH.all);
+  if (selectId && state.byId.has(selectId)) selectFormation(selectId);
 }
 
 function onStatsClick(e) {
@@ -1619,7 +1701,7 @@ function onStatsClick(e) {
   const pick = e.target.closest('[data-stats]');
   if (!pick) return undefined;
   const value = pick.dataset.value;
-  if (pick.dataset.stats === 'agency') showAllTabWith((f) => { f.instansi = [value]; });
+  if (pick.dataset.stats === 'agency') go(agencyHref(value));
   else if (pick.dataset.stats === 'major') showAllTabWith((f) => { f.jurusan = [value]; });
   else if (pick.dataset.stats === 'job') showAllTabWith((f) => { f.q = value; });
   return undefined;
@@ -1643,7 +1725,7 @@ function onboardSteps() {
   return [
     { icon: 'briefcase', title: t('obWelcomeTitle'), body: t('obWelcomeBody'), tip: t('obWelcomeTip') },
     { icon: 'sliders', title: t('obFilterTitle'), body: t('obFilterBody'), tip: t('obFilterTip') },
-    { icon: 'chart', title: t('obStatsTitle'), body: t('obStatsBody'), tip: t('obStatsTip') },
+    { icon: 'building', title: t('obStatsTitle'), body: t('obStatsBody'), tip: t('obStatsTip') },
     { icon: 'users', title: t('obRatioTitle'), body: t('obRatioBody'), visual: legend, tip: t('obRatioTip', asOf), warn: true },
     { icon: 'star', title: t('obMarkTitle'), body: t('obMarkBody'), tip: t(`obSaveTip${where}`), warn: STATIC_MODE, note: t(`obNote${where}`) },
   ];
@@ -1760,8 +1842,17 @@ function openOnboarding(step = 0) {
   bindUi();
   syncThemeButton();
   syncStaticInputs();
+  if (location.hash) {
+    const r = parseRoute(location.hash);
+    state.tab = r.tab;
+    state.route.agency = r.agency;
+  } else if (state.tab !== 'all') {
+    history.replaceState(null, '', TAB_HASH[state.tab]); // restore the last view from the saved prefs
+  }
   renderTabs();
+  if (state.tab === 'skb') renderSkbPage();
   renderDetail();
+  loadSkb(); // independent of everything else: renders again whenever it arrives
   await loadMarks();
   // First visit only, and not for people who already have a shortlist (they know their way around).
   if (!hasOnboarded() && !Object.keys(state.marks).length) openOnboarding(0);
