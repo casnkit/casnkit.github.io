@@ -52,6 +52,7 @@
     <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
   </svg>
 
@@ -65,10 +66,18 @@
         <a class="brand-sub" href="https://sscasn.bkn.go.id/daftar-formasi/" target="_blank" rel="noopener" data-i18n="brandSub">Unofficial · Source: sscasn.bkn.go.id</a>
       </div>
     </div>
-    <label class="event-picker">
-      <span class="sr-only" data-i18n="eventAria">Recruitment event</span>
-      <select id="eventSelect" disabled><option data-i18n="loadingEvents">Loading events…</option></select>
-    </label>
+    <div class="event-picker" id="eventPicker">
+      <span class="sr-only" id="eventPickerLabel" data-i18n="eventAria">Recruitment event</span>
+      <select id="eventSelect" class="sr-only" tabindex="-1" aria-hidden="true" disabled><option data-i18n="loadingEvents">Loading events…</option></select>
+      <button type="button" class="facet-trigger event-trigger" id="eventTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="eventListbox" aria-labelledby="eventPickerLabel eventTriggerLabel" disabled>
+        <svg class="i i-lead" aria-hidden="true"><use href="#i-cal"/></svg>
+        <span class="facet-label" id="eventTriggerLabel" data-i18n="loadingEvents">Loading events…</span>
+        <svg class="i facet-chev" aria-hidden="true"><use href="#i-down"/></svg>
+      </button>
+      <div class="facet-panel event-panel" id="eventPanel" hidden>
+        <div class="facet-list event-list" id="eventListbox" role="listbox" tabindex="-1" aria-labelledby="eventPickerLabel"></div>
+      </div>
+    </div>
     <div class="topbar-right">
       <span id="dataMeta" class="muted small"></span>
       <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="langSwitchAria">

@@ -96,6 +96,7 @@ function syncStaticI18n() {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
+  syncEventPicker();
 }
 function setLang(lang) {
   if ((lang !== 'id' && lang !== 'en') || lang === state.lang) return;
@@ -359,13 +360,107 @@ function refreshCardOnly(id) {
 
 /* ---------------------------------------------------------------- data loading */
 
+const eventPickerState = { open: false, activeIndex: -1, failed: false };
+
+function syncEventPicker() {
+  const sel = el('eventSelect');
+  const trigger = el('eventTrigger');
+  const label = el('eventTriggerLabel');
+  if (!sel || !trigger || !label) return;
+  trigger.disabled = sel.disabled;
+  if (sel.disabled && eventPickerState.open) closeEventPicker(false);
+  if (eventPickerState.failed) {
+    label.textContent = t('failedEventsOpt');
+    trigger.title = t('failedEventsOpt');
+    return;
+  }
+  const cur = state.events.find((ev) => ev.event_id === (sel.value || state.eventId));
+  const text = cur ? cur.nama_event : t('loadingEvents');
+  label.textContent = text;
+  trigger.title = text;
+  const box = el('eventListbox');
+  if (box) {
+    box.querySelectorAll('.event-opt').forEach((opt) => {
+      const on = opt.dataset.value === sel.value;
+      opt.classList.toggle('is-selected', on);
+      opt.setAttribute('aria-selected', String(on));
+    });
+  }
+}
+
+function renderEventOptions() {
+  const box = el('eventListbox');
+  if (!box) return;
+  const cur = el('eventSelect').value || state.eventId;
+  box.innerHTML = state.events.map((ev, i) => {
+    const on = ev.event_id === cur;
+    return `<div class="opt event-opt${on ? ' is-selected' : ''}" role="option" id="eventOpt-${i}" data-value="${esc(ev.event_id)}" aria-selected="${on ? 'true' : 'false'}" tabindex="-1">
+      <span class="opt-text">${esc(ev.nama_event)}</span>
+      <span class="event-check" aria-hidden="true">${icon('check')}</span>
+    </div>`;
+  }).join('');
+}
+
+function setEventActiveIndex(idx) {
+  const box = el('eventListbox');
+  const opts = box ? [...box.querySelectorAll('.event-opt')] : [];
+  if (!opts.length) { eventPickerState.activeIndex = -1; return; }
+  const clamped = Math.max(0, Math.min(idx, opts.length - 1));
+  eventPickerState.activeIndex = clamped;
+  opts.forEach((opt, i) => opt.classList.toggle('is-active', i === clamped));
+  const active = opts[clamped];
+  box.setAttribute('aria-activedescendant', active.id);
+  active.scrollIntoView({ block: 'nearest' });
+}
+
+function openEventPicker(focusIndex = null) {
+  const trigger = el('eventTrigger');
+  if (!trigger || trigger.disabled || !state.events.length) return;
+  eventPickerState.open = true;
+  el('eventPicker').classList.add('open');
+  trigger.setAttribute('aria-expanded', 'true');
+  el('eventPanel').hidden = false;
+  const curIdx = state.events.findIndex((ev) => ev.event_id === (el('eventSelect').value || state.eventId));
+  const idx = focusIndex != null ? focusIndex : (curIdx >= 0 ? curIdx : 0);
+  setEventActiveIndex(idx);
+  el('eventListbox').focus({ preventScroll: true });
+}
+
+function closeEventPicker(restoreFocus = false) {
+  if (!eventPickerState.open) return;
+  eventPickerState.open = false;
+  eventPickerState.activeIndex = -1;
+  el('eventPicker')?.classList.remove('open');
+  el('eventTrigger')?.setAttribute('aria-expanded', 'false');
+  const panel = el('eventPanel');
+  if (panel) panel.hidden = true;
+  const box = el('eventListbox');
+  if (box) {
+    box.removeAttribute('aria-activedescendant');
+    box.querySelectorAll('.is-active').forEach((n) => n.classList.remove('is-active'));
+  }
+  if (restoreFocus) el('eventTrigger')?.focus();
+}
+
+function selectEventOption(value) {
+  const sel = el('eventSelect');
+  closeEventPicker(true);
+  if (!value || value === sel.value) return;
+  sel.value = value;
+  sel.dispatchEvent(new Event('change'));
+}
+
 async function loadEvents(refresh = false) {
   const sel = el('eventSelect');
+  eventPickerState.failed = false;
   try {
     const data = await api('/api/events' + (refresh ? '?refresh=1' : ''));
     state.events = data.events;
   } catch (e) {
+    eventPickerState.failed = true;
     sel.innerHTML = `<option>${esc(t('failedEventsOpt'))}</option>`;
+    sel.disabled = true;
+    syncEventPicker();
     el('list').innerHTML = emptyHtml('alert', t('failedEventsTitle'), esc(e.message));
     return false;
   }
@@ -378,6 +473,8 @@ async function loadEvents(refresh = false) {
     .join('');
   sel.value = state.eventId;
   sel.disabled = false;
+  renderEventOptions();
+  syncEventPicker();
   return true;
 }
 
@@ -389,6 +486,7 @@ async function loadFormasi(refresh = false) {
   state.loading = true;
   el('refreshBtn').disabled = true;
   el('eventSelect').disabled = true;
+  syncEventPicker();
   el('resultSummary').textContent = t('loading');
   el('activeBar').hidden = true;
   el('list').innerHTML = `<div class="load-note">${esc(refresh ? t('loadingLatest') : t('loadingFormations'))}
@@ -408,6 +506,7 @@ async function loadFormasi(refresh = false) {
     state.loading = false;
     el('refreshBtn').disabled = false;
     el('eventSelect').disabled = false;
+    syncEventPicker();
   }
   pruneFilters();
   applyFilters(false);
@@ -973,6 +1072,7 @@ async function openMarked(id) {
   if (!state.byId.has(id) && m?.event_id && m.event_id !== state.eventId) {
     state.eventId = m.event_id;
     el('eventSelect').value = m.event_id;
+    syncEventPicker();
     savePrefs();
     await loadFormasi();
   }
@@ -1124,8 +1224,57 @@ function bindUi() {
   el('eventSelect').addEventListener('change', (e) => {
     state.eventId = e.target.value;
     state.selectedId = null;
+    syncEventPicker();
     savePrefs();
     loadFormasi();
+  });
+  el('eventTrigger').addEventListener('click', () => {
+    if (eventPickerState.open) closeEventPicker(false);
+    else openEventPicker();
+  });
+  el('eventTrigger').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      openEventPicker();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      openEventPicker(Math.max(0, state.events.length - 1));
+    }
+  });
+  el('eventListbox').addEventListener('click', (e) => {
+    const opt = e.target.closest('.event-opt');
+    if (opt) selectEventOption(opt.dataset.value);
+  });
+  el('eventListbox').addEventListener('keydown', (e) => {
+    const len = state.events.length;
+    if (!len) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setEventActiveIndex(eventPickerState.activeIndex + 1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setEventActiveIndex(eventPickerState.activeIndex - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setEventActiveIndex(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setEventActiveIndex(len - 1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const cur = el('eventListbox').querySelectorAll('.event-opt')[eventPickerState.activeIndex];
+      if (cur) selectEventOption(cur.dataset.value);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeEventPicker(true);
+    } else if (e.key === 'Tab') {
+      closeEventPicker(false);
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (eventPickerState.open && !e.target.closest('#eventPicker')) closeEventPicker(false);
+    if (!e.target.closest('.info-wrap')) closeAllInfoPopovers();
   });
   el('refreshBtn').addEventListener('click', async () => {
     if (state.loading) return;
@@ -1204,7 +1353,12 @@ function bindUi() {
     if (had !== !!e.target.value) refreshCardOnly(state.selectedId);
   });
   el('backdrop').addEventListener('click', closeDetail);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest('.facet-panel')) closeDetail(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (closeAllInfoPopovers(true)) return;
+    if (eventPickerState.open) { closeEventPicker(true); return; }
+    if (!e.target.closest('.facet-panel')) closeDetail();
+  });
 
   el('exportXlsx').addEventListener('click', exportXlsx);
   el('exportJson').addEventListener('click', exportJson);
@@ -1218,7 +1372,19 @@ function onRemoveClick(e) {
 
 /* ---------------------------------------------------------------- applicants + statistics */
 
-const nf2 = { format: (n) => new Intl.NumberFormat(state.lang === 'en' ? 'en-US' : 'id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) };
+function formatRatio(n) {
+  const locale = state.lang === 'en' ? 'en-US' : 'id-ID';
+  const num = n >= 10
+    ? new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(n))
+    : new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
+  return `1 : ${num}`;
+}
+
+function ratioTier(n) {
+  if (n < 1) return { key: 'loose', label: t('tierLoose'), tag: t('ratioSurplus'), surplus: true };
+  if (n <= 10) return { key: 'moderate', label: t('tierModerate'), tag: t('tierModerate'), surplus: false };
+  return { key: 'tight', label: t('tierTight'), tag: t('tierTight'), surplus: false };
+}
 
 function fmtAsOf(iso) {
   const d = new Date(iso);
@@ -1255,15 +1421,19 @@ function applicantsFor(instansi) {
 function compBadge(instansi, eventId) {
   const c = eventId === state.eventId ? applicantsFor(instansi) : null;
   if (!c) return '';
-  const title = t('compBadgeTitle', nf.format(c.pelamar), nf.format(c.submit), nf.format(c.quota), fmtAsOf(state.applicants.as_of));
-  return `<span class="badge comp" title="${esc(title)}">${icon('users')}${esc(t('compBadge', nf2.format(c.ratio)))}</span>`;
+  const ratioStr = formatRatio(c.ratio);
+  const tier = ratioTier(c.ratio);
+  const title = t('compBadgeTitle', ratioStr, nf.format(c.pelamar), nf.format(c.submit), nf.format(c.quota), fmtAsOf(state.applicants.as_of));
+  return `<span class="badge comp ${tier.key}" title="${esc(title)}">${icon('users')}${esc(t('compBadge', ratioStr, tier.surplus))}</span>`;
 }
 
 function competitionFact(r) {
   const c = applicantsFor(r.instansi);
   if (!c) return '';
+  const ratioStr = formatRatio(c.ratio);
+  const tier = ratioTier(c.ratio);
   return `<div class="fact wide"><div class="k">${esc(t('factCompetition'))}</div>
-    <div class="v">${esc(t('factCompetitionBody', nf2.format(c.ratio), nf.format(c.submit), nf.format(c.quota)))}</div>
+    <div class="v fact-comp"><span>${esc(t('factCompetitionBody', ratioStr, nf.format(c.submit), nf.format(c.quota)))}</span><span class="tier-tag ${tier.key}">${esc(tier.tag)}</span></div>
     <div class="k" style="margin-top:4px">${esc(t('factCompetitionNote', fmtAsOf(state.applicants.as_of)))}</div></div>`;
 }
 
@@ -1293,19 +1463,49 @@ function computeStats(rows) {
   };
 }
 
+function infoPopoverHtml(id, ariaLabel, text, alignRight = false) {
+  return `<span class="info-wrap${alignRight ? ' align-right' : ''}">
+    <button type="button" class="info-btn" data-info-toggle="${id}" aria-expanded="false" aria-controls="${id}" aria-label="${esc(ariaLabel)}" title="${esc(ariaLabel)}">${icon('info')}</button>
+    <span class="info-popover" id="${id}" role="region" aria-label="${esc(ariaLabel)}" hidden>${esc(text)}</span>
+  </span>`;
+}
+
+function closeAllInfoPopovers(restoreFocus = false) {
+  let closed = false;
+  document.querySelectorAll('.info-btn[aria-expanded="true"]').forEach((btn) => {
+    btn.setAttribute('aria-expanded', 'false');
+    const pop = el(btn.dataset.infoToggle);
+    if (pop) pop.hidden = true;
+    if (restoreFocus && !closed) btn.focus();
+    closed = true;
+  });
+  return closed;
+}
+
 function barList(items, { action, hintKey }) {
   const max = Math.max(1, ...items.map((i) => i.value));
-  return `<ol class="bars">${items.map((i) => `
+  return `<ol class="bars">${items.map((i, idx) => `
     <li><button type="button" class="bar-main" data-stats="${action}" data-value="${esc(i.name)}" title="${esc(t(hintKey, i.name))}">
-      <span class="bar-top"><span class="bar-label">${esc(i.name)}</span><span class="bar-val">${nf.format(i.value)}</span></span>
-      <span class="bar-track"><i style="width:${Math.max(2, (i.value / max) * 100)}%"></i></span>
-      ${i.meta ? `<span class="bar-meta">${esc(i.meta)}</span>` : ''}
+      <span class="bar-rank">${idx + 1}</span>
+      <span class="bar-body">
+        <span class="bar-top"><span class="bar-label">${esc(i.name)}</span><span class="bar-val">${nf.format(i.value)}</span></span>
+        <span class="bar-track"><i style="width:${Math.max(2, (i.value / max) * 100)}%"></i></span>
+        ${i.meta ? `<span class="bar-meta">${esc(i.meta)}</span>` : ''}
+      </span>
     </button></li>`).join('')}</ol>`;
 }
 
 function incomeList(items) {
-  return `<ol class="bars income">${items.map((i) => `
-    <li class="inc-row"><span class="bar-label">${esc(i.name)}</span><span class="bar-val">Rp ${nf.format(Math.round(i.avg))}</span></li>`).join('')}</ol>`;
+  return `<ol class="bars income">${items.map((i, idx) => `
+    <li class="inc-row"><span class="bar-rank">${idx + 1}</span><span class="bar-label">${esc(i.name)}</span><span class="bar-val">Rp ${nf.format(Math.round(i.avg))}</span></li>`).join('')}</ol>`;
+}
+
+function ratioCellHtml(ratio) {
+  const tier = ratioTier(ratio);
+  return `<div class="ratio-cell">
+    <span class="ratio-top"><span class="ratio-meter ${tier.key}" aria-hidden="true"><i></i><i></i><i></i></span><span class="ratio-val">${esc(formatRatio(ratio))}</span></span>
+    <span class="tier-tag ${tier.key}">${esc(tier.tag)}</span>
+  </div>`;
 }
 
 function statsTable(agencies, showApplicants) {
@@ -1333,7 +1533,7 @@ function statsTable(agencies, showApplicants) {
     <th scope="row"><button type="button" class="link-row" data-stats="agency" data-value="${esc(r.name)}" title="${esc(t('statsPickAgency', r.name))}">${esc(r.name)}</button></th>
     <td>${nf.format(r.formasi)}</td><td>${nf.format(r.kuota)}</td>
     ${showApplicants ? (r.app
-      ? `<td>${nf.format(r.app.pelamar)}</td><td>${nf.format(r.app.submit)}</td><td class="ratio">${nf2.format(r.app.ratio)}×</td>`
+      ? `<td>${nf.format(r.app.pelamar)}</td><td>${nf.format(r.app.submit)}</td><td class="ratio">${ratioCellHtml(r.app.ratio)}</td>`
       : `<td colspan="3" class="muted">${esc(t('noApplicantData'))}</td>`) : ''}
   </tr>`).join('');
   return `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(t('statsAgencies'))}">
@@ -1350,29 +1550,53 @@ function renderStats() {
   }
   const s = computeStats(rows);
   const a = state.applicants && state.applicants.event_id === state.eventId ? state.applicants : null;
-  const kpi = (label, value) => `<div class="kpi"><div class="k">${esc(label)}</div><div class="v">${nf.format(value)}</div></div>`;
+  const hasFilters = activeFilterCount() > 0;
+  const kpi = (label, value, hero = false) => `<div class="kpi${hero ? ' kpi-hero' : ''}"><div class="k">${esc(label)}</div><div class="v">${nf.format(value)}</div></div>`;
   let applicantsNote = '';
   if (a) {
     const days = Math.floor((Date.now() - new Date(a.as_of).getTime()) / 864e5);
-    applicantsNote = `<p class="muted small stats-foot">${esc(t('statsApplicantsAsOf', fmtAsOf(a.as_of), days >= 1 ? t('statsApplicantsAgo', days) : ''))}
-      ${esc(t('statsApplicantsNote'))} ${esc(t('statsSource'))}: <a href="${esc(a.source_url)}" target="_blank" rel="noopener">${esc(a.source_label)}</a>.</p>`;
+    applicantsNote = `<div class="stats-foot"><span>${esc(t('statsApplicantsAsOf', fmtAsOf(a.as_of), days >= 1 ? t('statsApplicantsAgo', days) : ''))} · ${esc(t('statsSource'))}: <a href="${esc(a.source_url)}" target="_blank" rel="noopener">${esc(a.source_label)}</a></span>${infoPopoverHtml('pop-applicants', t('statsApplicantsInfoAria'), t('statsApplicantsNote'), true)}</div>`;
   }
+  const legendHtml = a ? `<div class="ratio-legend">
+    <span class="legend-item"><span class="tier-dot loose" aria-hidden="true"></span>${esc(t('legendLoose'))}</span>
+    <span class="legend-item"><span class="tier-dot moderate" aria-hidden="true"></span>${esc(t('legendModerate'))}</span>
+    <span class="legend-item"><span class="tier-dot tight" aria-hidden="true"></span>${esc(t('legendTight'))}</span>
+    ${infoPopoverHtml('pop-ratio', t('statsRatioInfoAria'), t('ratioHelp'), true)}
+  </div>` : '';
   box.innerHTML = `
-    <div class="toolbar"><div class="summary">${t('statsSummary', nf.format(s.formasi))}
-      <span class="muted small">· ${esc(activeFilterCount() ? t('statsNoteFiltered') : t('statsNoteAll'))}</span></div></div>
-    <div class="kpis">${kpi(t('kpiFormations'), s.formasi)}${kpi(t('kpiQuota'), s.quota)}${kpi(t('kpiAgencies'), s.agencies.length)}${kpi(t('kpiPositions'), s.jobCount)}</div>
+    <section class="stats-overview">
+      <div class="stats-overview-head">
+        <div class="summary">${t('statsSummary', nf.format(s.formasi))} <span class="muted small">· ${esc(hasFilters ? t('statsNoteFiltered') : t('statsNoteAll'))}</span></div>
+        ${hasFilters ? `<button class="link" type="button" data-action="reset">${esc(t('clearAllFilters'))}</button>` : ''}
+      </div>
+      <div class="stats-kpis">
+        ${kpi(t('kpiQuota'), s.quota, true)}
+        ${kpi(t('kpiFormations'), s.formasi)}
+        ${kpi(t('kpiAgencies'), s.agencies.length)}
+        ${kpi(t('kpiPositions'), s.jobCount)}
+      </div>
+    </section>
     <div class="stat-grid">
-      <section class="stat-card"><h3>${esc(t('statsTopJobs'))}</h3><p class="muted small">${esc(t('statsTopJobsHint'))}</p>
-        ${barList(s.topJobs.map((j) => ({ name: j.name, value: j.kuota, meta: t('statsJobMeta', nf.format(j.formasi), nf.format(j.agencies.size)) })), { action: 'job', hintKey: 'statsTopJobsHint' })}</section>
-      <section class="stat-card"><h3>${esc(t('statsTopMajors'))}</h3><p class="muted small">${esc(t('statsTopMajorsHint'))}</p>
-        ${barList(s.topMajors.map(([name, value]) => ({ name, value })), { action: 'major', hintKey: 'statsTopMajorsHint' })}</section>
+      <section class="stat-section">
+        <div class="stat-head"><div><h3>${esc(t('statsTopJobs'))}</h3><p class="stat-sub">${esc(t('statsTopJobsHint'))}</p></div></div>
+        ${barList(s.topJobs.map((j) => ({ name: j.name, value: j.kuota, meta: t('statsJobMeta', nf.format(j.formasi), nf.format(j.agencies.size)) })), { action: 'job', hintKey: 'statsTopJobsHint' })}
+      </section>
+      <section class="stat-section">
+        <div class="stat-head"><div><div class="stat-title-row"><h3>${esc(t('statsTopMajors'))}</h3>${infoPopoverHtml('pop-majors', t('statsMajorsInfoAria'), t('statsTopMajorsHint'))}</div><p class="stat-sub">${esc(t('statsTopMajorsSub'))}</p></div></div>
+        ${barList(s.topMajors.map(([name, value]) => ({ name, value })), { action: 'major', hintKey: 'statsTopMajorsSub' })}
+      </section>
     </div>
-    <section class="stat-card"><h3>${esc(t('statsAgencies'))}</h3><p class="muted small">${esc(t('statsAgenciesHint'))}</p>
+    <section class="stat-section stat-table-section">
+      <div class="stat-head">
+        <div><h3>${esc(t('statsAgencies'))}</h3><p class="stat-sub">${esc(t('statsAgenciesHint'))}</p></div>
+        ${legendHtml}
+      </div>
       ${statsTable(s.agencies, Boolean(a))}
-      ${a ? `<p class="muted small">${esc(t('ratioHelp'))}</p>` : ''}${applicantsNote}</section>
+      ${applicantsNote}
+    </section>
     <div class="stat-grid">
-      <section class="stat-card"><h3>${esc(t('statsHighIncome'))}</h3><p class="muted small">${esc(t('statsIncomeHint'))}</p>${incomeList(s.highIncome)}</section>
-      <section class="stat-card"><h3>${esc(t('statsLowIncome'))}</h3><p class="muted small">${esc(t('statsIncomeHint'))}</p>${incomeList(s.lowIncome)}</section>
+      <section class="stat-section"><div class="stat-head"><div><h3>${esc(t('statsHighIncome'))}</h3><p class="stat-sub">${esc(t('statsIncomeHint'))}</p></div></div>${incomeList(s.highIncome)}</section>
+      <section class="stat-section"><div class="stat-head"><div><h3>${esc(t('statsLowIncome'))}</h3><p class="stat-sub">${esc(t('statsIncomeHint'))}</p></div></div>${incomeList(s.lowIncome)}</section>
     </div>`;
 }
 
@@ -1387,6 +1611,18 @@ function showAllTabWith(mutate) {
 }
 
 function onStatsClick(e) {
+  const infoBtn = e.target.closest('[data-info-toggle]');
+  if (infoBtn) {
+    const wasOpen = infoBtn.getAttribute('aria-expanded') === 'true';
+    closeAllInfoPopovers(false);
+    if (!wasOpen) {
+      infoBtn.setAttribute('aria-expanded', 'true');
+      const pop = el(infoBtn.dataset.infoToggle);
+      if (pop) pop.hidden = false;
+    }
+    return;
+  }
+  if (e.target.closest('.info-popover')) return;
   if (e.target.closest('[data-action="reset"]')) return resetFilters();
   const sortBtn = e.target.closest('[data-stats-sort]');
   if (sortBtn) {
