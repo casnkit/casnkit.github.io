@@ -96,7 +96,7 @@ function syncStaticI18n() {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
-  syncEventPicker();
+  pickers.forEach((p) => p.render()); // option labels may have been re-translated above
 }
 function setLang(lang) {
   if ((lang !== 'id' && lang !== 'en') || lang === state.lang) return;
@@ -360,107 +360,132 @@ function refreshCardOnly(id) {
 
 /* ---------------------------------------------------------------- data loading */
 
-const eventPickerState = { open: false, activeIndex: -1, failed: false };
+/**
+ * Single-select dropdown that looks like the facet triggers. A hidden native <select> stays the source of
+ * truth (value, options, disabled state, `change` event); the picker only mirrors it as an ARIA listbox.
+ */
+const pickers = [];
 
-function syncEventPicker() {
-  const sel = el('eventSelect');
-  const trigger = el('eventTrigger');
-  const label = el('eventTriggerLabel');
-  if (!sel || !trigger || !label) return;
-  trigger.disabled = sel.disabled;
-  if (sel.disabled && eventPickerState.open) closeEventPicker(false);
-  if (eventPickerState.failed) {
-    label.textContent = t('failedEventsOpt');
-    trigger.title = t('failedEventsOpt');
-    return;
-  }
-  const cur = state.events.find((ev) => ev.event_id === (sel.value || state.eventId));
-  const text = cur ? cur.nama_event : t('loadingEvents');
-  label.textContent = text;
-  trigger.title = text;
-  const box = el('eventListbox');
-  if (box) {
-    box.querySelectorAll('.event-opt').forEach((opt) => {
+function createPicker({ rootId, selectId, triggerId, labelId, panelId, listboxId }) {
+  const ps = { open: false, activeIndex: -1 };
+  const opts = () => [...el(listboxId).querySelectorAll('.picker-opt')];
+
+  function sync() {
+    const sel = el(selectId);
+    const trigger = el(triggerId);
+    if (!sel || !trigger) return;
+    trigger.disabled = sel.disabled;
+    if (sel.disabled && ps.open) close(false);
+    const text = sel.selectedOptions[0]?.textContent || '';
+    el(labelId).textContent = text;
+    trigger.title = text;
+    opts().forEach((opt) => {
       const on = opt.dataset.value === sel.value;
       opt.classList.toggle('is-selected', on);
       opt.setAttribute('aria-selected', String(on));
     });
   }
-}
 
-function renderEventOptions() {
-  const box = el('eventListbox');
-  if (!box) return;
-  const cur = el('eventSelect').value || state.eventId;
-  box.innerHTML = state.events.map((ev, i) => {
-    const on = ev.event_id === cur;
-    return `<div class="opt event-opt${on ? ' is-selected' : ''}" role="option" id="eventOpt-${i}" data-value="${esc(ev.event_id)}" aria-selected="${on ? 'true' : 'false'}" tabindex="-1">
-      <span class="opt-text">${esc(ev.nama_event)}</span>
-      <span class="event-check" aria-hidden="true">${icon('check')}</span>
-    </div>`;
-  }).join('');
-}
+  function render() {
+    const sel = el(selectId);
+    if (!sel) return;
+    el(listboxId).innerHTML = [...sel.options].map((o, i) => `<div class="opt picker-opt" role="option" id="${listboxId}-${i}" data-value="${esc(o.value)}" aria-selected="false">
+      <span class="opt-text">${esc(o.textContent)}</span>
+      <span class="picker-check" aria-hidden="true">${icon('check')}</span>
+    </div>`).join('');
+    sync();
+  }
 
-function setEventActiveIndex(idx) {
-  const box = el('eventListbox');
-  const opts = box ? [...box.querySelectorAll('.event-opt')] : [];
-  if (!opts.length) { eventPickerState.activeIndex = -1; return; }
-  const clamped = Math.max(0, Math.min(idx, opts.length - 1));
-  eventPickerState.activeIndex = clamped;
-  opts.forEach((opt, i) => opt.classList.toggle('is-active', i === clamped));
-  const active = opts[clamped];
-  box.setAttribute('aria-activedescendant', active.id);
-  active.scrollIntoView({ block: 'nearest' });
-}
+  function setActive(idx) {
+    const list = opts();
+    if (!list.length) { ps.activeIndex = -1; return; }
+    ps.activeIndex = Math.max(0, Math.min(idx, list.length - 1));
+    list.forEach((o, i) => o.classList.toggle('is-active', i === ps.activeIndex));
+    el(listboxId).setAttribute('aria-activedescendant', list[ps.activeIndex].id);
+    list[ps.activeIndex].scrollIntoView({ block: 'nearest' });
+  }
 
-function openEventPicker(focusIndex = null) {
-  const trigger = el('eventTrigger');
-  if (!trigger || trigger.disabled || !state.events.length) return;
-  eventPickerState.open = true;
-  el('eventPicker').classList.add('open');
-  trigger.setAttribute('aria-expanded', 'true');
-  el('eventPanel').hidden = false;
-  const curIdx = state.events.findIndex((ev) => ev.event_id === (el('eventSelect').value || state.eventId));
-  const idx = focusIndex != null ? focusIndex : (curIdx >= 0 ? curIdx : 0);
-  setEventActiveIndex(idx);
-  el('eventListbox').focus({ preventScroll: true });
-}
+  function open(focusIndex = null) {
+    const trigger = el(triggerId);
+    if (trigger.disabled || !opts().length) return;
+    pickers.forEach((p) => { if (p !== self && p.isOpen()) p.close(false); });
+    ps.open = true;
+    el(rootId).classList.add('open');
+    trigger.setAttribute('aria-expanded', 'true');
+    el(panelId).hidden = false;
+    setActive(focusIndex != null ? focusIndex : Math.max(0, el(selectId).selectedIndex));
+    el(listboxId).focus({ preventScroll: true });
+  }
 
-function closeEventPicker(restoreFocus = false) {
-  if (!eventPickerState.open) return;
-  eventPickerState.open = false;
-  eventPickerState.activeIndex = -1;
-  el('eventPicker')?.classList.remove('open');
-  el('eventTrigger')?.setAttribute('aria-expanded', 'false');
-  const panel = el('eventPanel');
-  if (panel) panel.hidden = true;
-  const box = el('eventListbox');
-  if (box) {
+  function close(restoreFocus = false) {
+    if (!ps.open) return;
+    ps.open = false;
+    ps.activeIndex = -1;
+    el(rootId).classList.remove('open');
+    el(triggerId).setAttribute('aria-expanded', 'false');
+    el(panelId).hidden = true;
+    const box = el(listboxId);
     box.removeAttribute('aria-activedescendant');
     box.querySelectorAll('.is-active').forEach((n) => n.classList.remove('is-active'));
+    if (restoreFocus) el(triggerId).focus();
   }
-  if (restoreFocus) el('eventTrigger')?.focus();
+
+  function choose(value) {
+    const sel = el(selectId);
+    close(true);
+    if (value == null || value === sel.value) return;
+    sel.value = value;
+    sync();
+    sel.dispatchEvent(new Event('change'));
+  }
+
+  function bind() {
+    el(triggerId).addEventListener('click', () => (ps.open ? close(false) : open()));
+    el(triggerId).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); open(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); open(opts().length - 1); }
+    });
+    el(listboxId).addEventListener('click', (e) => {
+      const opt = e.target.closest('.picker-opt');
+      if (opt) choose(opt.dataset.value);
+    });
+    el(listboxId).addEventListener('keydown', (e) => {
+      const n = opts().length;
+      if (!n) return;
+      const keys = { ArrowDown: ps.activeIndex + 1, ArrowUp: ps.activeIndex - 1, Home: 0, End: n - 1 };
+      if (e.key in keys) { e.preventDefault(); setActive(keys[e.key]); }
+      else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const cur = opts()[ps.activeIndex];
+        if (cur) choose(cur.dataset.value);
+      } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key === 'Tab') close(false);
+    });
+  }
+
+  const self = { rootId, sync, render, open, close, bind, isOpen: () => ps.open };
+  pickers.push(self);
+  return self;
 }
 
-function selectEventOption(value) {
-  const sel = el('eventSelect');
-  closeEventPicker(true);
-  if (!value || value === sel.value) return;
-  sel.value = value;
-  sel.dispatchEvent(new Event('change'));
-}
+const eventPicker = createPicker({
+  rootId: 'eventPicker', selectId: 'eventSelect', triggerId: 'eventTrigger',
+  labelId: 'eventTriggerLabel', panelId: 'eventPanel', listboxId: 'eventListbox',
+});
+const sortPicker = createPicker({
+  rootId: 'sortPicker', selectId: 'sortSelect', triggerId: 'sortTrigger',
+  labelId: 'sortTriggerLabel', panelId: 'sortPanel', listboxId: 'sortListbox',
+});
 
 async function loadEvents(refresh = false) {
   const sel = el('eventSelect');
-  eventPickerState.failed = false;
   try {
     const data = await api('/api/events' + (refresh ? '?refresh=1' : ''));
     state.events = data.events;
   } catch (e) {
-    eventPickerState.failed = true;
-    sel.innerHTML = `<option>${esc(t('failedEventsOpt'))}</option>`;
+    sel.innerHTML = `<option data-i18n="failedEventsOpt">${esc(t('failedEventsOpt'))}</option>`;
     sel.disabled = true;
-    syncEventPicker();
+    eventPicker.render();
     el('list').innerHTML = emptyHtml('alert', t('failedEventsTitle'), esc(e.message));
     return false;
   }
@@ -473,8 +498,7 @@ async function loadEvents(refresh = false) {
     .join('');
   sel.value = state.eventId;
   sel.disabled = false;
-  renderEventOptions();
-  syncEventPicker();
+  eventPicker.render();
   return true;
 }
 
@@ -486,7 +510,7 @@ async function loadFormasi(refresh = false) {
   state.loading = true;
   el('refreshBtn').disabled = true;
   el('eventSelect').disabled = true;
-  syncEventPicker();
+  eventPicker.sync();
   el('resultSummary').textContent = t('loading');
   el('activeBar').hidden = true;
   el('list').innerHTML = `<div class="load-note">${esc(refresh ? t('loadingLatest') : t('loadingFormations'))}
@@ -506,7 +530,7 @@ async function loadFormasi(refresh = false) {
     state.loading = false;
     el('refreshBtn').disabled = false;
     el('eventSelect').disabled = false;
-    syncEventPicker();
+    eventPicker.sync();
   }
   pruneFilters();
   applyFilters(false);
@@ -794,6 +818,7 @@ function syncStaticInputs() {
   el('fGaji').value = f.gaji;
   el('fStr').value = f.str;
   el('sortSelect').value = state.sort;
+  sortPicker.sync();
 }
 
 /* ---------------------------------------------------------------- results rendering */
@@ -1072,7 +1097,7 @@ async function openMarked(id) {
   if (!state.byId.has(id) && m?.event_id && m.event_id !== state.eventId) {
     state.eventId = m.event_id;
     el('eventSelect').value = m.event_id;
-    syncEventPicker();
+    eventPicker.sync();
     savePrefs();
     await loadFormasi();
   }
@@ -1224,56 +1249,13 @@ function bindUi() {
   el('eventSelect').addEventListener('change', (e) => {
     state.eventId = e.target.value;
     state.selectedId = null;
-    syncEventPicker();
+    eventPicker.sync();
     savePrefs();
     loadFormasi();
   });
-  el('eventTrigger').addEventListener('click', () => {
-    if (eventPickerState.open) closeEventPicker(false);
-    else openEventPicker();
-  });
-  el('eventTrigger').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
-      e.preventDefault();
-      openEventPicker();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      openEventPicker(Math.max(0, state.events.length - 1));
-    }
-  });
-  el('eventListbox').addEventListener('click', (e) => {
-    const opt = e.target.closest('.event-opt');
-    if (opt) selectEventOption(opt.dataset.value);
-  });
-  el('eventListbox').addEventListener('keydown', (e) => {
-    const len = state.events.length;
-    if (!len) return;
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setEventActiveIndex(eventPickerState.activeIndex + 1);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setEventActiveIndex(eventPickerState.activeIndex - 1);
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      setEventActiveIndex(0);
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      setEventActiveIndex(len - 1);
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      const cur = el('eventListbox').querySelectorAll('.event-opt')[eventPickerState.activeIndex];
-      if (cur) selectEventOption(cur.dataset.value);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      closeEventPicker(true);
-    } else if (e.key === 'Tab') {
-      closeEventPicker(false);
-    }
-  });
+  pickers.forEach((p) => p.bind());
   document.addEventListener('pointerdown', (e) => {
-    if (eventPickerState.open && !e.target.closest('#eventPicker')) closeEventPicker(false);
+    pickers.forEach((p) => { if (p.isOpen() && !e.target.closest(`#${p.rootId}`)) p.close(false); });
     if (!e.target.closest('.info-wrap')) closeAllInfoPopovers();
   });
   el('refreshBtn').addEventListener('click', async () => {
@@ -1356,7 +1338,8 @@ function bindUi() {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (closeAllInfoPopovers(true)) return;
-    if (eventPickerState.open) { closeEventPicker(true); return; }
+    const openPicker = pickers.find((p) => p.isOpen());
+    if (openPicker) { openPicker.close(true); return; }
     if (!e.target.closest('.facet-panel')) closeDetail();
   });
 
@@ -1402,6 +1385,7 @@ async function loadApplicants() {
     state.applicants = null; // the statistics tab and the shortlist badges then simply leave the applicant numbers out
     console.info('applicant counts unavailable:', e.message);
   }
+  if (el('onboardDialog')?.open) renderOnboarding(); // the ratio card shows the recap date
   if (!state.rows.length) return;
   if (state.tab === 'stats') renderStats();
   else if (state.tab === 'marked') renderMarked();
@@ -1643,20 +1627,40 @@ function onStatsClick(e) {
 
 /* ---------------------------------------------------------------- onboarding (welcome dialog) */
 
-const ONBOARD_KEY = 'sscasn-viewer:onboarded';
-const onboard = { step: 0 };
+// v2: the guide was rewritten for the event picker, statistics and the 1 : N ratio, so people who
+// dismissed the old three-card version (and have no shortlist yet) see the new one once.
+const ONBOARD_KEY = 'sscasn-viewer:onboarded-v2';
+const onboard = { step: 0, dir: 1, returnFocus: null };
 
 function onboardSteps() {
   const where = STATIC_MODE ? 'Static' : 'Local';
+  const asOf = state.applicants?.as_of ? fmtAsOf(state.applicants.as_of) : '';
+  const legend = `<div class="ob-legend" role="group" aria-label="${esc(t('obRatioLegendAria'))}">
+    <span class="tier-tag loose">${esc(t('legendLoose'))}</span>
+    <span class="tier-tag moderate">${esc(t('legendModerate'))}</span>
+    <span class="tier-tag tight">${esc(t('legendTight'))}</span>
+  </div>`;
   return [
+    { icon: 'briefcase', title: t('obWelcomeTitle'), body: t('obWelcomeBody'), tip: t('obWelcomeTip') },
     { icon: 'sliders', title: t('obFilterTitle'), body: t('obFilterBody'), tip: t('obFilterTip') },
-    { icon: 'star', title: t('obMarkTitle'), body: t('obMarkBody'), tip: t('obMarkTip') },
-    { icon: 'alert', warn: true, title: t(`obSaveTitle${where}`), body: t(`obSaveBody${where}`), tip: t(`obSaveTip${where}`) },
+    { icon: 'chart', title: t('obStatsTitle'), body: t('obStatsBody'), tip: t('obStatsTip') },
+    { icon: 'users', title: t('obRatioTitle'), body: t('obRatioBody'), visual: legend, tip: t('obRatioTip', asOf), warn: true },
+    { icon: 'star', title: t('obMarkTitle'), body: t('obMarkBody'), tip: t(`obSaveTip${where}`), warn: STATIC_MODE, note: t(`obNote${where}`) },
   ];
 }
 
 function hasOnboarded() {
   try { return localStorage.getItem(ONBOARD_KEY) === '1'; } catch { return true; } // no storage: never nag
+}
+
+function goOnboardStep(step) {
+  const last = onboardSteps().length - 1;
+  if (step > last) { el('onboardDialog').close(); return; }
+  const next = Math.max(0, step);
+  if (next === onboard.step) return;
+  onboard.dir = next > onboard.step ? 1 : -1;
+  onboard.step = next;
+  renderOnboarding('[data-ob="next"]', true);
 }
 
 function onboardDialog() {
@@ -1666,48 +1670,80 @@ function onboardDialog() {
   dlg.id = 'onboardDialog';
   dlg.className = 'onboard';
   dlg.setAttribute('aria-labelledby', 'onboardTitle');
+  dlg.setAttribute('aria-describedby', 'onboardBody');
   // Whatever way the dialog is closed (button, Esc, backdrop), remember that the user has seen it.
-  dlg.addEventListener('close', () => { try { localStorage.setItem(ONBOARD_KEY, '1'); } catch { /* ignore */ } });
+  dlg.addEventListener('close', () => {
+    try { localStorage.setItem(ONBOARD_KEY, '1'); } catch { /* ignore */ }
+    const back = onboard.returnFocus;
+    onboard.returnFocus = null;
+    if (back && back !== document.body && back.isConnected) back.focus();
+  });
   dlg.addEventListener('click', (e) => {
     if (e.target === dlg) return dlg.close(); // click on the backdrop
+    const lang = e.target.closest('[data-ob-lang]');
+    if (lang) {
+      setLang(lang.dataset.obLang); // re-renders this dialog on the same step, focus stays on the button
+      return undefined;
+    }
     const btn = e.target.closest('[data-ob]');
-    if (!btn) return;
-    const last = onboardSteps().length - 1;
-    if (btn.dataset.ob === 'close') dlg.close();
-    else if (btn.dataset.ob === 'next') { if (onboard.step >= last) dlg.close(); else { onboard.step += 1; renderOnboarding(); } }
-    else if (btn.dataset.ob === 'back') { onboard.step = Math.max(0, onboard.step - 1); renderOnboarding(); }
+    if (!btn) return undefined;
+    if (btn.dataset.ob === 'close' || btn.dataset.ob === 'skip') dlg.close();
+    else if (btn.dataset.ob === 'next') goOnboardStep(onboard.step + 1);
+    else if (btn.dataset.ob === 'back') goOnboardStep(onboard.step - 1);
+    return undefined;
+  });
+  dlg.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea, select')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); goOnboardStep(onboard.step + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goOnboardStep(onboard.step - 1); }
   });
   document.body.appendChild(dlg);
   return dlg;
 }
 
-function renderOnboarding() {
+/** Re-render the dialog in place; `focusSel` moves focus (step changes), otherwise focus is left alone. */
+function renderOnboarding(focusSel = null, animate = false) {
   const dlg = onboardDialog();
   const steps = onboardSteps();
   const s = steps[onboard.step];
   const last = onboard.step === steps.length - 1;
+  // Re-rendering replaces the buttons; keep focus on the same control (e.g. after a language switch).
+  const prev = dlg.contains(document.activeElement) ? document.activeElement : null;
+  const keepSel = prev?.dataset.ob ? `[data-ob="${prev.dataset.ob}"]` : (prev?.dataset.obLang ? `[data-ob-lang="${prev.dataset.obLang}"]` : null);
+  const langBtn = (code) => `<button type="button" class="lang-btn${state.lang === code ? ' active' : ''}" data-ob-lang="${code}" aria-pressed="${state.lang === code}">${code.toUpperCase()}</button>`;
   dlg.innerHTML = `
     <div class="ob-card">
-      <button class="icon-btn ob-close" type="button" data-ob="close" aria-label="${esc(t('obClose'))}" title="${esc(t('obClose'))}">${icon('x')}</button>
-      <div class="ob-icon${s.warn ? ' warn' : ''}">${icon(s.icon)}</div>
-      <h2 class="ob-title" id="onboardTitle">${esc(s.title)}</h2>
-      <p class="ob-body">${esc(s.body)}</p>
-      <p class="ob-tip">${esc(s.tip)}</p>
+      <div class="ob-progress" aria-hidden="true">${steps.map((_, i) => `<span class="${i <= onboard.step ? 'on' : ''}"></span>`).join('')}</div>
+      <div class="ob-top">
+        <span class="ob-step">${esc(t('obStepOf', onboard.step + 1, steps.length))}</span>
+        <div class="lang-switch ob-lang" role="group" aria-label="${esc(t('langSwitchAria'))}">${langBtn('id')}${langBtn('en')}</div>
+        <button class="icon-btn ob-close" type="button" data-ob="close" aria-label="${esc(t('obClose'))}" title="${esc(t('obClose'))}">${icon('x')}</button>
+      </div>
+      <div class="ob-content${animate ? (onboard.dir > 0 ? ' slide-next' : ' slide-prev') : ''}">
+        <div class="ob-icon">${icon(s.icon)}</div>
+        <h2 class="ob-title" id="onboardTitle">${esc(s.title)}</h2>
+        <p class="ob-body" id="onboardBody">${esc(s.body)}</p>
+        ${s.visual || ''}
+        <p class="ob-tip${s.warn ? ' warn' : ''}">${icon(s.warn ? 'alert' : 'info')}<span>${esc(s.tip)}</span></p>
+        ${s.note ? `<p class="ob-note">${esc(s.note)}</p>` : ''}
+      </div>
       <div class="ob-foot">
-        <div class="ob-dots" role="img" aria-label="${esc(t('obStepOf', onboard.step + 1, steps.length))}">
-          ${steps.map((_, i) => `<span class="ob-dot${i === onboard.step ? ' on' : ''}"></span>`).join('')}
-        </div>
-        ${onboard.step > 0 ? `<button class="btn" type="button" data-ob="back">${esc(t('obBack'))}</button>` : ''}
-        <button class="btn primary" type="button" data-ob="next">${esc(last ? t('obStart') : t('obNext'))}</button>
+        ${onboard.step > 0
+    ? `<button class="btn ghost" type="button" data-ob="back">${icon('left')}<span>${esc(t('obBack'))}</span></button>`
+    : `<button class="btn ghost" type="button" data-ob="skip">${esc(t('obSkip'))}</button>`}
+        <button class="btn primary" type="button" data-ob="next"><span>${esc(last ? t('obStart') : t('obNext'))}</span>${last ? '' : icon('right')}</button>
       </div>
     </div>`;
-  if (dlg.open) dlg.querySelector('[data-ob="next"]').focus();
+  const target = focusSel || keepSel;
+  if (target && dlg.open) dlg.querySelector(target)?.focus();
 }
 
 function openOnboarding(step = 0) {
   const dlg = onboardDialog();
   if (typeof dlg.showModal !== 'function') return; // very old browser: skip silently
   onboard.step = step;
+  onboard.dir = 1;
+  if (!dlg.open) onboard.returnFocus = document.activeElement;
   renderOnboarding();
   if (!dlg.open) dlg.showModal();
   dlg.querySelector('[data-ob="next"]').focus();

@@ -53,6 +53,7 @@
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
   </svg>
 
@@ -66,16 +67,16 @@
         <a class="brand-sub" href="https://sscasn.bkn.go.id/daftar-formasi/" target="_blank" rel="noopener" data-i18n="brandSub">Unofficial · Source: sscasn.bkn.go.id</a>
       </div>
     </div>
-    <div class="event-picker" id="eventPicker">
+    <div class="picker event-picker" id="eventPicker">
       <span class="sr-only" id="eventPickerLabel" data-i18n="eventAria">Recruitment event</span>
       <select id="eventSelect" class="sr-only" tabindex="-1" aria-hidden="true" disabled><option data-i18n="loadingEvents">Loading events…</option></select>
-      <button type="button" class="facet-trigger event-trigger" id="eventTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="eventListbox" aria-labelledby="eventPickerLabel eventTriggerLabel" disabled>
+      <button type="button" class="facet-trigger picker-trigger" id="eventTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="eventListbox" aria-labelledby="eventPickerLabel eventTriggerLabel" disabled>
         <svg class="i i-lead" aria-hidden="true"><use href="#i-cal"/></svg>
         <span class="facet-label" id="eventTriggerLabel" data-i18n="loadingEvents">Loading events…</span>
         <svg class="i facet-chev" aria-hidden="true"><use href="#i-down"/></svg>
       </button>
-      <div class="facet-panel event-panel" id="eventPanel" hidden>
-        <div class="facet-list event-list" id="eventListbox" role="listbox" tabindex="-1" aria-labelledby="eventPickerLabel"></div>
+      <div class="facet-panel picker-panel" id="eventPanel" hidden>
+        <div class="facet-list picker-list" id="eventListbox" role="listbox" tabindex="-1" aria-labelledby="eventPickerLabel"></div>
       </div>
     </div>
     <div class="topbar-right">
@@ -162,16 +163,26 @@
       <section id="viewAll">
         <div class="toolbar">
           <div id="resultSummary" class="summary" role="status" aria-live="polite">Memuat…</div>
-          <label class="sort">
-            <span class="muted small" data-i18n="sortLabel">Sort by</span>
-            <select id="sortSelect">
-              <option value="default" data-i18n="sortDefault">Original order</option>
-              <option value="quota" data-i18n="sortQuota">Most openings</option>
-              <option value="salary" data-i18n="sortSalary">Highest income</option>
-              <option value="name" data-i18n="sortName">Position A–Z</option>
-              <option value="agency" data-i18n="sortAgency">Agency A–Z</option>
-            </select>
-          </label>
+          <div class="sort">
+            <span class="muted small" id="sortLabel" data-i18n="sortLabel">Sort by</span>
+            <div class="picker sort-picker" id="sortPicker">
+              <select id="sortSelect" class="sr-only" tabindex="-1" aria-hidden="true">
+                <option value="default" data-i18n="sortDefault">Original order</option>
+                <option value="quota" data-i18n="sortQuota">Most openings</option>
+                <option value="salary" data-i18n="sortSalary">Highest income</option>
+                <option value="name" data-i18n="sortName">Position A–Z</option>
+                <option value="agency" data-i18n="sortAgency">Agency A–Z</option>
+              </select>
+              <button type="button" class="facet-trigger picker-trigger" id="sortTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="sortListbox" aria-labelledby="sortLabel sortTriggerLabel">
+                <svg class="i i-lead" aria-hidden="true"><use href="#i-sort"/></svg>
+                <span class="facet-label" id="sortTriggerLabel" data-i18n="sortDefault">Original order</span>
+                <svg class="i facet-chev" aria-hidden="true"><use href="#i-down"/></svg>
+              </button>
+              <div class="facet-panel picker-panel align-end" id="sortPanel" hidden>
+                <div class="facet-list picker-list" id="sortListbox" role="listbox" tabindex="-1" aria-labelledby="sortLabel"></div>
+              </div>
+            </div>
+          </div>
         </div>
         <div id="activeBar" class="active-bar" hidden></div>
         <div id="list" class="list"></div>
