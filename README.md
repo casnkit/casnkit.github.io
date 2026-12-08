@@ -1,0 +1,63 @@
+# CASNKit
+
+An unofficial, easier-to-read viewer for the official SSCASN formation list
+(<https://sscasn.bkn.go.id/daftar-formasi/>), with a personal shortlist of formations you want to apply for.
+
+## Run
+
+Double-click `start.bat`, or:
+
+```
+py server.py            # opens http://localhost:8787/
+py server.py --port 9000 --no-browser
+```
+
+Requires Python 3.9+; standard library only, nothing to install.
+
+## Features
+
+- All recruitment events from the official page (e.g. *Seleksi CASN Nasional 2026*), switchable from the top bar.
+- Filters: free-text search, major (with autocomplete over every major in the data), education level, agency,
+  location, formation type, your age (checks the min/max age limit), minimum income, STR requirement.
+- Sorting by openings, income, position name or agency; paginated list of readable cards.
+- Detail panel: location hierarchy, all accepted majors (matching ones highlighted), job description and the full
+  list of required documents (including the STR and disability documents the official page adds).
+- Shortlist: mark formations with ☆, reorder by priority, add notes, export to XLSX, backup/import JSON.
+- Bilingual UI: switch between Bahasa Indonesia (default) and English from the top bar (also applies to XLSX export).
+
+## Data and storage
+
+- `server.py` fetches `https://api-rekrutmen.bkn.go.id/portal/api/event` and `.../spf/<event_id>`, the same public
+  endpoints the official page uses, and caches the raw responses in `data/cache/`. Use **Refresh data** in the UI to
+  download the latest version. If BKN is unreachable, the last cached copy is served.
+- The shortlist is saved to `data/marks.json` (plus a copy in the browser's localStorage). Each mark keeps a snapshot
+  of the formation, so it stays readable even if BKN later removes or changes the formation.
+
+## Deploy to GitHub Pages (free, no database)
+
+The site can be published as a fully static site. `build_static.py` fetches the BKN data and writes `dist/` (UI +
+gzipped data snapshot); `.github/workflows/deploy.yml` runs it daily and publishes the result.
+
+1. Push this repo to GitHub (it must be **public** for free Pages).
+2. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Run the workflow once from the **Actions** tab (*Build and deploy to GitHub Pages → Run workflow*). After that it
+   runs once a day at a random time between ~00:05 and ~03:50 WIB (it waits a random 0-3h45m after the 00:05 trigger) and on every push to `main`.
+
+In the static build there is no backend: the shortlist lives only in the visitor's browser (localStorage, per device),
+XLSX is generated in the browser, and the "Refresh data" button is hidden (data = last daily build). Use **Backup /
+Import** to move a shortlist between devices or to keep a copy. GitHub disables scheduled workflows after 60 days
+without repository activity; re-enable it from the Actions tab if that happens.
+
+### If BKN blocks GitHub's servers
+
+- The workflow already falls back to the data of the site that is live (`SITE_URL`), so a blocked run keeps the
+  site up with the previous snapshot instead of failing; the run log shows a warning ("showing the previous snapshot").
+  Data then stops refreshing until the block is solved.
+- Real fix: build on your own machine. Run `publish.bat` (or `py publish_local.py`); it builds `dist/` and
+  force-pushes it as one commit to the `gh-pages` branch of `origin`. Then set **Settings → Pages → Source: Deploy
+  from a branch → gh-pages / (root)** and disable the workflow (Actions tab). Re-run `publish.bat` whenever you want
+  fresh data, or schedule it with Windows Task Scheduler.
+
+To test the static build locally: `py build_static.py` then `py -m http.server -d dist 8000`.
+
+This is an unofficial tool. Always confirm details on the official SSCASN site before applying.

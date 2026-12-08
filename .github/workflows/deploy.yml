@@ -1,0 +1,66 @@
+name: Build and deploy to GitHub Pages
+
+on:
+  schedule:
+    # 00:05 WIB daily. The build then waits a random 0-3h45m, so the BKN fetch lands somewhere
+    # between ~00:05 and ~03:50 WIB (GitHub may start scheduled runs a few minutes late).
+    - cron: "5 17 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300   # covers the random wait of scheduled runs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Wait a random time (scheduled runs only)
+        if: github.event_name == 'schedule'
+        run: |
+          delay=$(python3 -c "import secrets; print(secrets.randbelow(13500))")
+          echo "Sleeping ${delay}s before fetching BKN data"
+          sleep "$delay"
+      - name: Work out the public site URL
+        id: site
+        run: |
+          repo="${GITHUB_REPOSITORY#*/}"
+          owner="${GITHUB_REPOSITORY_OWNER}"
+          # A repo named <owner>.github.io is served from the root; any other repo from /<repo>/.
+          if [ "${repo,,}" = "${owner,,}.github.io" ]; then
+            echo "url=https://${owner}.github.io" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=https://${owner}.github.io/${repo}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fetch BKN data and build the static site
+        env:
+          # If BKN blocks this runner, reuse the data of the site that is already live
+          # (a custom domain redirects from this address, so it keeps working).
+          SITE_URL: ${{ steps.site.outputs.url }}
+        run: python build_static.py --out dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Only the deploy step is serialized, so a push is not stuck behind a scheduled run that is still waiting.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

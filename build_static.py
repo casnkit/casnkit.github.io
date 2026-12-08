@@ -1,0 +1,154 @@
+"""Build the static site (./dist) for GitHub Pages: UI files + a snapshot of the BKN data.
+
+Reuses the fetch/slimming logic from server.py. Standard library only.
+Run: python build_static.py [--out dist] [--retries 3] [--fallback-url https://user.github.io/repo]
+
+If BKN cannot be reached (e.g. it blocks the CI's IP range), the data files of the site that is already live at
+--fallback-url (env SITE_URL) are reused, so the site stays up with the previous snapshot instead of the build failing.
+
+Layout of the output:
+  index.html, app.js, ...        the UI, with window.SSCASN_STATIC = true injected
+  api/events.json                same shape as GET /api/events
+  api/formasi/<event>.json       same shape as GET /api/formasi/<event>; the bytes are gzipped (a .json name
+                                 keeps hosts and filters from treating it as a binary download)
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import os
+import shutil
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import server
+
+ROOT = Path(__file__).resolve().parent
+INJECT_BEFORE = '<script src="i18n.js"></script>'
+INJECT = "<script>window.SSCASN_STATIC = true;</script>\n  "
+
+
+def warn(msg: str) -> None:
+    print(f"::warning::{msg}" if os.environ.get("GITHUB_ACTIONS") else f"warning: {msg}", file=sys.stderr, flush=True)
+
+
+def fetch_with_retries(path: str, retries: int) -> dict:
+    last: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            print(f"  fetching {path} (attempt {attempt}/{retries})", flush=True)
+            return server.fetch_upstream(path)
+        except server.UpstreamError as exc:
+            last = exc
+            print(f"  failed: {exc}", file=sys.stderr, flush=True)
+            if attempt < retries:
+                time.sleep(20 * attempt)
+    raise server.UpstreamError(f"{path}: {last}")
+
+
+def fetch_live(site_url: str, rel: str) -> bytes:
+    """Download a file of the currently published site (the previous snapshot)."""
+    if not site_url:
+        raise server.UpstreamError("no fallback site URL configured")
+    req = urllib.request.Request(f"{site_url.rstrip('/')}/{rel}", headers={"User-Agent": "sscasn-viewer-build"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return resp.read()
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise server.UpstreamError(f"previous snapshot {rel} unavailable: {exc}") from exc
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", default="dist")
+    parser.add_argument("--retries", type=int, default=3)
+    parser.add_argument("--fallback-url", default=os.environ.get("SITE_URL", ""))
+    args = parser.parse_args()
+    out = (ROOT / args.out).resolve()
+    formasi_dir = out / "api" / "formasi"
+
+    if out.exists():
+        shutil.rmtree(out)
+    formasi_dir.mkdir(parents=True)
+
+    # UI files (relative paths so it works under https://user.github.io/<repo>/)
+    for src in server.WEB_DIR.iterdir():
+        if src.is_file():
+            shutil.copy2(src, out / src.name)
+    index = out / "index.html"
+    html = index.read_text(encoding="utf-8")
+    if INJECT_BEFORE not in html:
+        print("error: index.html no longer contains the i18n.js script tag", file=sys.stderr)
+        return 1
+    index.write_text(html.replace(INJECT_BEFORE, INJECT + INJECT_BEFORE, 1), encoding="utf-8")
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+
+    # Event list: BKN first, previous snapshot as fallback
+    retries = args.retries
+    reused: list[str] = []
+    print("Fetching event list", flush=True)
+    try:
+        events_raw = fetch_with_retries("event", retries)
+        events = [e for e in events_raw["data"] if e.get("event_id") and e.get("nama_event")]
+    except server.UpstreamError as exc:
+        warn(f"BKN API unreachable ({exc}); reusing the previous published snapshot")
+        try:
+            events = json.loads(fetch_live(args.fallback_url, "api/events.json"))["events"]
+        except (server.UpstreamError, ValueError, KeyError) as exc2:
+            print(f"error: no fresh data and no previous snapshot to fall back on: {exc2}", file=sys.stderr)
+            return 1
+        retries = 1  # BKN is down: do not waste time retrying every event
+
+    built, failed = [], []
+    for ev in events:
+        eid = ev["event_id"]
+        if not server.EVENT_ID_RE.match(eid):
+            continue
+        target = formasi_dir / f"{eid}.json"
+        print(f"Event {ev['nama_event']} ({eid})", flush=True)
+        try:
+            raw = fetch_with_retries(f"spf/{eid}", retries)
+            payload = server.build_formasi_payload(eid, raw, time.time(), False)
+            blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            target.write_bytes(gzip.compress(blob, 9))
+            print(f"  {len(payload['rows'])} rows, {len(blob) / 1e6:.1f} MB raw", flush=True)
+        except server.UpstreamError as exc:
+            try:  # reuse the previous snapshot of this event, validating it before trusting it
+                old = fetch_live(args.fallback_url, f"api/formasi/{eid}.json")
+                if not json.loads(gzip.decompress(old)).get("rows"):
+                    raise server.UpstreamError("previous snapshot has no rows")
+            except (server.UpstreamError, ValueError, OSError) as exc2:
+                failed.append((ev["nama_event"], f"{exc}; fallback: {exc2}"))
+                continue
+            target.write_bytes(old)
+            reused.append(ev["nama_event"])
+            print(f"  reused previous snapshot ({len(old) / 1e6:.1f} MB gzipped)", flush=True)
+        built.append(ev)
+
+    # Fail the build (so the live site is untouched) unless the national event is present.
+    has_national_upstream = any("nasional" in e["nama_event"].lower() for e in events)
+    national_ok = any("nasional" in e["nama_event"].lower() for e in built)
+    if not built or (has_national_upstream and not national_ok):
+        print("error: required event data could not be obtained; nothing to publish", file=sys.stderr)
+        for name, err in failed:
+            print(f"  - {name}: {err}", file=sys.stderr)
+        return 1
+    for name, err in failed:
+        warn(f"skipped {name}: {err}")
+    for name in reused:
+        warn(f"{name}: showing the previous snapshot (BKN could not be reached)")
+
+    events_json = {"events": built, "fetched_at": int(time.time() * 1000), "stale": bool(reused)}
+    (out / "api" / "events.json").write_text(json.dumps(events_json, ensure_ascii=False), encoding="utf-8")
+    total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
+    print(f"Done: {len(built)} event(s) ({len(reused)} reused), {total / 1e6:.1f} MB in {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

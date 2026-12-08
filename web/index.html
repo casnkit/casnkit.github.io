@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>CASNKit — Penjelajah Formasi CASN</title>
+  <meta name="description" content="CASNKit: penjelajah formasi CASN yang lebih mudah dibaca, dengan filter yang saling terhubung dan daftar pilihan pribadi. Tidak resmi.">
+  <meta name="application-name" content="CASNKit">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230369A1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16'/%3E%3Crect width='20' height='14' x='2' y='6' rx='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply the saved theme and language before first paint to avoid a flash.
+    try {
+      const t = localStorage.getItem('sscasn-viewer:theme'); if (t) document.documentElement.dataset.theme = t;
+      const l = localStorage.getItem('sscasn-viewer:lang'); document.documentElement.lang = l === 'en' ? 'en' : 'id';
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- Icon sprite (Lucide-style, 24px stroke icons) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main" data-i18n="skipToResults">Skip to results</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg class="i"><use href="#i-briefcase"/></svg></span>
+      <div class="brand-text">
+        <div class="brand-title" data-i18n="brandTitle">CASNKit</div>
+        <a class="brand-sub" href="https://sscasn.bkn.go.id/daftar-formasi/" target="_blank" rel="noopener" data-i18n="brandSub">Unofficial · Source: sscasn.bkn.go.id</a>
+      </div>
+    </div>
+    <label class="event-picker">
+      <span class="sr-only" data-i18n="eventAria">Recruitment event</span>
+      <select id="eventSelect" disabled><option data-i18n="loadingEvents">Loading events…</option></select>
+    </label>
+    <div class="topbar-right">
+      <span id="dataMeta" class="muted small"></span>
+      <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="langSwitchAria">
+        <button type="button" class="lang-btn" data-lang="id" aria-pressed="false">ID</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle light / dark theme" title="Toggle theme">
+        <svg class="i"><use href="#i-moon"/></svg>
+      </button>
+      <button id="refreshBtn" class="btn" type="button" data-i18n-title="refreshTitle" title="Download the latest data from BKN">
+        <svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="refreshBtn">Refresh data</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Views" data-i18n-aria="viewsAria">
+    <div class="tab-group" role="tablist">
+      <button class="tab active" data-tab="all" role="tab" aria-selected="true">
+        <svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span data-i18n="tabAll">All formations</span> <span class="pill" id="countAll">0</span>
+      </button>
+      <button class="tab" data-tab="marked" role="tab" aria-selected="false">
+        <svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span data-i18n="tabMarked">Shortlist</span> <span class="pill pill-star" id="countMarked">0</span>
+      </button>
+    </div>
+    <button class="btn filters-toggle" id="filtersToggle" type="button" aria-expanded="false" aria-controls="filters">
+      <svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="filtersLabel">Filters</span> <span class="pill" id="filterCount" hidden>0</span>
+    </button>
+  </nav>
+
+  <div class="layout" id="layout">
+    <aside class="filters" id="filters" aria-label="Filters" data-i18n-aria="filtersLabel">
+      <div class="filters-head">
+        <h2 data-i18n="filtersLabel">Filters</h2>
+        <button class="link" id="resetFilters" type="button" data-i18n="resetAll">Reset all</button>
+      </div>
+
+      <div class="field">
+        <label for="fQ" data-i18n="searchLabel">Search</label>
+        <div class="input-icon">
+          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="fQ" data-i18n-placeholder="searchPlaceholder" placeholder="Position, unit, code…" autocomplete="off">
+        </div>
+      </div>
+
+      <div id="facets" class="facets"></div>
+
+      <div class="field">
+        <label for="fLokasiInput" data-i18n="locationLabel">Location contains</label>
+        <input type="text" id="fLokasiInput" data-i18n-placeholder="locationPlaceholder" placeholder="Type a place, press Enter" autocomplete="off" aria-describedby="lokasiHint">
+        <div class="chip-row" id="lokasiChips"></div>
+        <small class="hint" id="lokasiHint" data-i18n="locationHint">Add several places; a formation matches if any of them appears in its location.</small>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fUsia" data-i18n="ageLabel">My age</label>
+          <input type="number" id="fUsia" min="15" max="70" inputmode="numeric" data-i18n-placeholder="agePlaceholder" placeholder="e.g. 27">
+        </div>
+        <div class="field">
+          <label for="fGaji" data-i18n="incomeLabel">Min. income (Rp jt)</label>
+          <input type="number" id="fGaji" min="0" step="0.5" inputmode="decimal" data-i18n-placeholder="incomePlaceholder" placeholder="e.g. 6">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fStr" data-i18n="strLabel">STR (health registration)</label>
+        <select id="fStr">
+          <option value="" data-i18n="strAny">Any</option>
+          <option value="no" data-i18n="strNo">Not required</option>
+          <option value="yes" data-i18n="strYes">Required</option>
+        </select>
+      </div>
+    </aside>
+
+    <main class="main" id="main" tabindex="-1">
+      <section id="viewAll">
+        <div class="toolbar">
+          <div id="resultSummary" class="summary" role="status" aria-live="polite">Memuat…</div>
+          <label class="sort">
+            <span class="muted small" data-i18n="sortLabel">Sort by</span>
+            <select id="sortSelect">
+              <option value="default" data-i18n="sortDefault">Original order</option>
+              <option value="quota" data-i18n="sortQuota">Most openings</option>
+              <option value="salary" data-i18n="sortSalary">Highest income</option>
+              <option value="name" data-i18n="sortName">Position A–Z</option>
+              <option value="agency" data-i18n="sortAgency">Agency A–Z</option>
+            </select>
+          </label>
+        </div>
+        <div id="activeBar" class="active-bar" hidden></div>
+        <div id="list" class="list"></div>
+        <div id="pager" class="pager"></div>
+      </section>
+
+      <section id="viewMarked" hidden>
+        <div class="toolbar">
+          <div class="summary"><span data-i18n="shortlistTitle">Your shortlist</span> <span class="muted small" id="shortlistMeta">· order = priority · saved to <code>data/marks.json</code></span></div>
+          <div class="toolbar-actions">
+            <button class="btn" id="exportXlsx" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="btnXlsx">XLSX</span></button>
+            <button class="btn" id="exportJson" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="btnBackup">Backup</span></button>
+            <label class="btn" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="btnImport">Import</span><input type="file" id="importJson" accept="application/json" hidden></label>
+          </div>
+        </div>
+        <div id="markedList"></div>
+      </section>
+    </main>
+
+    <section class="detail" id="detail" aria-label="Formation details" data-i18n-aria="detailAria"></section>
+  </div>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="i18n.js"></script>
+  <script src="xlsx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
