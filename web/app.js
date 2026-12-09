@@ -59,6 +59,7 @@ const state = {
   agencySort: 'kuota',
   skbQuery: '',
   skbFilter: 'all',
+  cmp: { ids: [], eventId: null, diffOnly: false, expand: {} },  // formations picked for /compare (see compare.js)
 };
 
 /**
@@ -71,7 +72,8 @@ Object.defineProperty(state, 'selectedId', {
 });
 
 /** Views and their URLs live in TAB_PATH (pages.js); /agencies/<slug> is the agency profile. */
-const PAGE_TABS = new Set(['agencies', 'skb']);  // single-column pages without filters and detail panel
+const PAGE_TABS = new Set(['agencies', 'skb', 'compare']);  // single-column pages without filters and detail panel
+const VIEW_ID = { agencies: 'viewAgencies', skb: 'viewSkb', compare: 'viewCompare' };
 
 /* ---------------------------------------------------------------- i18n */
 
@@ -135,6 +137,7 @@ function setLang(lang) {
     if (state.tab === 'marked') renderMarked();
     else if (state.tab === 'agencies') renderAgenciesView();
     else if (state.tab === 'skb') renderSkbPage();
+    else if (state.tab === 'compare') renderCompare();
     renderDetail();
   }
 }
@@ -372,6 +375,7 @@ function setNote(id, text) {
 function refreshMarkUi(id) {
   renderCounts();
   if (state.tab === 'marked') renderMarked();
+  else if (state.tab === 'compare') renderCompare();
   else refreshCardOnly(id);
   if (state.selectedId === id) renderDetail();
 }
@@ -556,6 +560,7 @@ async function loadFormasi(refresh = false) {
     eventPicker.sync();
   }
   pruneFilters();
+  pruneCompare();
   applyFilters(false);
   renderAll();
 }
@@ -854,6 +859,7 @@ function renderAll() {
   else if (state.tab === 'stats') renderStats();
   else if (state.tab === 'agencies') renderAgenciesView();
   else if (state.tab === 'skb') renderSkbPage();
+  else if (state.tab === 'compare') renderCompare();
   else renderMarked();
   renderDetail();
 }
@@ -861,6 +867,7 @@ function renderAll() {
 function renderCounts() {
   el('countAll').textContent = nf.format(state.rows.length);
   el('countMarked').textContent = nf.format(Object.keys(state.marks).length);
+  el('countCompare').textContent = nf.format(state.cmp.ids.length);
 }
 
 function renderTabs() {
@@ -875,14 +882,17 @@ function renderTabs() {
   el('viewMarked').hidden = state.tab !== 'marked';
   el('viewAgencies').hidden = state.tab !== 'agencies';
   el('viewSkb').hidden = state.tab !== 'skb';
+  el('viewCompare').hidden = state.tab !== 'compare';
   const page = PAGE_TABS.has(state.tab);
   // The filters drive the list and the statistics; the shortlist and the agency/SKB pages ignore them.
   el('layout').classList.toggle('page-mode', page);
+  el('layout').classList.toggle('compare-mode', state.tab === 'compare');
   el('layout').classList.toggle('no-filters', state.tab === 'marked' || page);
   el('layout').classList.toggle('no-detail', state.tab === 'stats' || page);
   const withFilters = state.tab === 'all' || state.tab === 'stats';
   el('filtersToggle').hidden = !withFilters;
   document.querySelector('.tabs').classList.toggle('no-toggle', !withFilters);
+  renderCompareTray();
 }
 
 /** Render whatever the current view needs; works before the formations have loaded, too. */
@@ -893,6 +903,7 @@ function renderCurrentView() {
   if (state.tab === 'marked') renderMarked();
   else if (state.tab === 'agencies') renderAgenciesView();
   else if (state.tab === 'skb') renderSkbPage();
+  else if (state.tab === 'compare') renderCompare();
   renderDetail();
 }
 
@@ -946,7 +957,7 @@ function onRoute(userNav = false) {
   if (changed && (userNav || PAGE_TABS.has(state.tab))) {
     window.scrollTo({ top: 0 });
     // Move focus to the new page's heading for keyboard and screen-reader users.
-    const h = document.querySelector(`#${state.tab === 'agencies' ? 'viewAgencies' : 'viewSkb'} h1`);
+    const h = document.querySelector(`#${VIEW_ID[state.tab]} h1`);
     if (PAGE_TABS.has(state.tab) && h) h.focus({ preventScroll: true });
   }
 }
@@ -995,6 +1006,7 @@ function cardHtml(r) {
       ${typeBadge(r.jenis_formasi)}
       ${String(r.is_butuh_str) === '1' ? `<span class="badge">${icon('shield')}${esc(t('strRequired'))}</span>` : ''}
       ${mark?.note ? `<span class="badge note" title="${esc(mark.note)}">${esc(t('hasNote'))}</span>` : ''}
+      ${cmpToggleHtml(r.id, r.nama_jabatan)}
     </div>
     ${chips ? `<div class="mchips">${chips}</div>` : ''}
   </article>`;
@@ -1097,7 +1109,7 @@ function markedRowHtml(m, all) {
         <li>${icon('cal')}${ageText(s.usia_min, s.usia_max)}</li>
         <li class="pay">${icon('cash')}${salaryText(s.penghasilan_min, s.penghasilan_max)}</li>
       </ul>
-      <div class="badges">${typeBadge(s.jenis_formasi)}${String(s.is_butuh_str) === '1' ? `<span class="badge">${icon('shield')}${esc(t('strRequired'))}</span>` : ''}${compBadge(s.instansi, m.event_id)}</div>
+      <div class="badges">${typeBadge(s.jenis_formasi)}${String(s.is_butuh_str) === '1' ? `<span class="badge">${icon('shield')}${esc(t('strRequired'))}</span>` : ''}${compBadge(s.instansi, m.event_id)}${live ? cmpToggleHtml(m.id, s.nama_jabatan) : ''}</div>
       ${missing ? `<div class="notice" style="margin-top:10px">${icon('alert')}${esc(t('missingFormationNotice'))}</div>` : ''}
       <textarea class="note" data-action="note" aria-label="${esc(t('noteAriaFor', s.nama_jabatan))}" placeholder="${esc(t('noteListPlaceholder'))}">${esc(m.note || '')}</textarea>
     </div>
@@ -1133,6 +1145,7 @@ function renderDetail() {
       <div class="detail-actions">
         <button class="btn ${mark ? 'starred' : 'primary'}" type="button" data-action="mark" aria-pressed="${mark ? 'true' : 'false'}">
           ${icon('star')}${esc(mark ? t('inShortlistRemove') : t('addShortlist'))}</button>
+        ${cmpDetailBtnHtml(r.id)}
         <button class="btn" type="button" data-action="copy">${icon('copy')}${esc(t('copySummary'))}</button>
       </div>
     </div>
@@ -1384,6 +1397,7 @@ function bindUi() {
   document.addEventListener('click', onLinkClick);
   document.querySelectorAll('.tab').forEach((a) => { a.href = routeHref(a.dataset.tab); });
   bindPages();
+  bindCompare();
   el('filtersToggle').addEventListener('click', () => {
     const open = el('filters').classList.toggle('open');
     el('filtersToggle').setAttribute('aria-expanded', String(open));
@@ -1395,6 +1409,7 @@ function bindUi() {
     const card = e.target.closest('.card');
     if (!card) return;
     if (e.target.closest('[data-action="mark"]')) return toggleMark(card.dataset.id);
+    if (e.target.closest('.cmp-toggle')) return; // the checkbox handles itself (change event)
     selectFormation(card.dataset.id);
   });
 
@@ -1429,6 +1444,7 @@ function bindUi() {
     const action = e.target.closest('[data-action]')?.dataset.action;
     if (action === 'close') { closeDetail(); el('main').focus({ preventScroll: true }); }
     else if (action === 'mark') toggleMark(state.selectedId);
+    else if (action === 'compare') toggleCompare(state.selectedId);
     else if (action === 'copy') {
       try {
         await navigator.clipboard.writeText(summaryText(state.byId.get(state.selectedId)));
@@ -1499,6 +1515,7 @@ async function loadApplicants() {
   if (state.tab === 'stats') renderStats();
   else if (state.tab === 'marked') renderMarked();
   else if (state.tab === 'agencies') renderAgenciesView();
+  else if (state.tab === 'compare') renderCompare();
   if (state.selectedId) renderDetail();
 }
 
@@ -1890,6 +1907,7 @@ function openOnboarding(step = 0) {
 (async function init() {
   state.lang = loadLang();
   loadPrefs();
+  loadCompare();
   syncStaticI18n();
   el('resultSummary').textContent = t('loading');
   buildFacetShells();

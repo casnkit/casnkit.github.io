@@ -33,7 +33,7 @@ function agencySlug(name) {
 const APP_BASE = window.SSCASN_BASE || '/';
 
 /** Real-path URLs: /agencies, /agencies/<slug>, /skb, /statistics, /shortlist. */
-const TAB_PATH = { all: '', agencies: 'agencies', skb: 'skb', stats: 'statistics', marked: 'shortlist' };
+const TAB_PATH = { all: '', agencies: 'agencies', skb: 'skb', stats: 'statistics', marked: 'shortlist', compare: 'compare' };
 function routeHref(tab) {
   return APP_BASE + TAB_PATH[tab];
 }

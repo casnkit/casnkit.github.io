@@ -23,6 +23,11 @@ Requires Python 3.9+; standard library only, nothing to install.
 - Detail panel: location hierarchy, all accepted majors (matching ones highlighted), job description and the full
   list of required documents (including the STR and disability documents the official page adds).
 - Shortlist: mark formations with ☆, reorder by priority, add notes, export to XLSX, backup/import JSON.
+- Compare (`/compare`): tick **Compare** on a formation card, a shortlist row or in the detail panel (up to 5; a tray at the
+  bottom collects the picks) and see them side by side: openings, income, location, education, age, STR, accepted majors
+  (the ones every formation accepts are highlighted), agency competition, SKB weights, job description and required
+  documents. The best openings / income / competition are flagged, "Differences only" hides identical rows, and the table
+  scrolls sideways with the attribute names and formation headers kept in view. The picks are kept in the browser per event.
 - Statistics tab: totals, top positions and majors, per-agency table and income extremes, all computed from the loaded
   formations and following the active filters. For the national selection it also shows applicants / submissions per
   agency (with a total row that follows the filters) and a rough competition ratio (submitted ÷ the agency's total openings), and adds a small badge to shortlisted
@@ -33,7 +38,7 @@ Requires Python 3.9+; standard library only, nothing to install.
 - SKB & schedule (`/skb`): how the SKB works, the selection timeline with the current stage highlighted, and the SKB
   components and weights of every agency (searchable, filterable). The formation details show the SKB group that
   applies to that position.
-- Each view has its own URL (`/`, `/agencies`, `/skb`, `/statistics`, `/shortlist`), so the browser Back button and shared links work
+- Each view has its own URL (`/`, `/agencies`, `/skb`, `/statistics`, `/shortlist`, `/compare`), so the browser Back button and shared links work
   (old `#/...` links are redirected). The detail panel is per tab: the Formations tab and the Shortlist tab each keep their
   own open formation, and the ✕ (or Esc) closes it. On phones the views sit in a bottom
   navigation bar.
