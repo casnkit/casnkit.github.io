@@ -40,6 +40,11 @@
 
   --topbar-h: 64px;
   --tabs-h: 52px;
+  /* App shell: the top bar, the tabs and the page content share one column, so their left and right edges line up
+     at every window size and zoom level. Each bar stays full-bleed (background, border); only its content is inset. */
+  --shell-max: 1440px;
+  --gutter: 24px;
+  --shell-pad: max(var(--gutter), calc((100% - var(--shell-max)) / 2 + var(--gutter)));
   --t-fast: 150ms;
   --t-med: 220ms;
   color-scheme: light;
@@ -113,7 +118,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-html { overflow-x: clip; }
+html { overflow-x: clip; scrollbar-gutter: stable; } /* views with and without a page scrollbar keep the same shell */
 body {
   font: 14px/1.55 var(--font-body);
   background: var(--bg);
@@ -192,7 +197,7 @@ select { cursor: pointer; }
   position: sticky; top: 0; z-index: 30;
   height: var(--topbar-h);
   display: flex; align-items: center; gap: 18px;
-  padding: 0 24px;
+  padding: 0 var(--shell-pad);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--border);
@@ -239,7 +244,7 @@ select { cursor: pointer; }
   position: sticky; top: var(--topbar-h); z-index: 29;
   height: var(--tabs-h);
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 0 24px;
+  padding: 0 var(--shell-pad);
   background: var(--bg);
 }
 .tab-group { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-sm); }
@@ -263,9 +268,7 @@ select { cursor: pointer; }
   display: grid;
   grid-template-columns: 310px minmax(0, 1fr) minmax(390px, 31%);
   gap: 20px;
-  max-width: 1760px;
-  margin: 0 auto;
-  padding: 6px 24px 48px;
+  padding: 6px var(--shell-pad) 48px;
   align-items: start;
 }
 .layout.no-filters { grid-template-columns: minmax(0, 1fr) minmax(390px, 38%); }
@@ -701,7 +704,7 @@ select { cursor: pointer; }
 }
 
 /* ------------------------------------------------------------------ pages: agencies, agency profile, SKB */
-.layout.page-mode { grid-template-columns: minmax(0, 1fr); max-width: 1120px; }
+.layout.page-mode { grid-template-columns: minmax(0, 1fr); padding-top: 14px; }
 .layout.page-mode .filters, .layout.page-mode .detail { display: none; }
 .page { display: grid; gap: 18px; animation: stats-in var(--t-med) ease-out; }
 .page-back a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; color: var(--muted); text-decoration: none; min-height: 32px; }
@@ -950,18 +953,19 @@ select { cursor: pointer; }
   .stat-table { font-size: 12px; }
   .stat-table th, .stat-table td { padding: 9px 8px; }
   .stat-table th:first-child, .stat-table td:first-child { min-width: 132px; max-width: 155px; box-shadow: 1px 0 0 var(--border); }
-  .topbar { height: auto; flex-wrap: wrap; padding: 10px 14px; gap: 8px 12px; position: relative; }
+  :root { --gutter: 14px; }
+  .topbar { height: auto; flex-wrap: wrap; padding: 10px var(--shell-pad); gap: 8px 12px; position: relative; }
   .brand-sub { display: none; }
   .event-picker { order: 3; flex: 1 1 100%; min-width: 0; max-width: none; }
   .event-picker .picker-panel { width: 100%; max-width: 100%; }
   #dataMeta { display: none; }
   #refreshBtn span { display: none; }
   #refreshBtn { padding: 0 11px; }
-  .tabs { position: sticky; top: 0; height: auto; padding: 8px 14px; flex-wrap: wrap; }
+  .tabs { position: sticky; top: 0; height: auto; padding: 8px var(--shell-pad); flex-wrap: wrap; }
   .tab { padding: 6px 10px; }
   .tab .i { display: none; }
   .filters-toggle { display: inline-flex; }
-  .layout, .layout.no-filters { grid-template-columns: minmax(0, 1fr); padding: 6px 14px 36px; }
+  .layout, .layout.no-filters { grid-template-columns: minmax(0, 1fr); padding: 6px var(--shell-pad) 36px; }
   .filters { display: none; position: static; max-height: none; }
   .filters.open { display: block; }
   .facts { grid-template-columns: 1fr; }
@@ -1113,7 +1117,6 @@ a.brand-title[aria-current="page"] { color: var(--primary-ink); }
 }
 
 /* ------------------------------------------------------------------ compare */
-.layout.page-mode.compare-mode { max-width: 1760px; }
 
 /* "Compare" checkbox on cards and shortlist rows: a native checkbox stretched over a pill. */
 .cmp-toggle {
@@ -1193,7 +1196,7 @@ body.has-cmp-tray .toast { bottom: 132px; }
 }
 .cmp-scroll:focus-visible { outline-offset: -2px; border-radius: var(--radius); }
 .cmp-table {
-  --label-w: 150px; --col-w: 264px;
+  --label-w: 150px; --col-w: 246px;
   table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px;
   width: max(100%, calc(var(--label-w) + var(--n) * var(--col-w)));
 }
