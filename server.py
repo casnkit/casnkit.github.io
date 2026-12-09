@@ -128,7 +128,7 @@ def load_cached(name: str, ttl: float | None, refresh: bool, fetch_path: str) ->
     return data, path.stat().st_mtime, False
 
 
-def build_formasi_payload(event_id: str, raw: dict, fetched_at: float, stale: bool) -> dict:
+def build_formations_payload(event_id: str, raw: dict, fetched_at: float, stale: bool) -> dict:
     """Deduplicate requirements (157 unique texts shared by ~21k rows) to shrink the payload."""
     reqs: list[dict] = []
     req_index: dict[str, int] = {}
@@ -164,13 +164,13 @@ def build_formasi_payload(event_id: str, raw: dict, fetched_at: float, stale: bo
     }
 
 
-def get_formasi(event_id: str, refresh: bool) -> bytes:
+def get_formations(event_id: str, refresh: bool) -> bytes:
     with _lock:
         raw, fetched_at, stale = load_cached(f"spf-{event_id}.json", None, refresh, f"spf/{event_id}")
         cached = _payload_cache.get(event_id)
         if cached and cached[0] == fetched_at and not stale:
             return cached[1]
-        payload = build_formasi_payload(event_id, raw, fetched_at, stale)
+        payload = build_formations_payload(event_id, raw, fetched_at, stale)
         blob = gzip.compress(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 6)
         _payload_cache[event_id] = (fetched_at, blob)
         return blob
@@ -269,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
                 event_id = url.path.rsplit("/", 1)[-1]
                 if not EVENT_ID_RE.match(event_id):
                     return self.send_error_json(400, "Invalid event id")
-                return self.send_bytes(get_formasi(event_id, refresh), "application/json; charset=utf-8", gzipped=True)
+                return self.send_bytes(get_formations(event_id, refresh), "application/json; charset=utf-8", gzipped=True)
             if url.path == "/api/applicants":
                 try:
                     with _lock:

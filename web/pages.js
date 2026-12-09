@@ -11,8 +11,8 @@ function isNationalEvent() {
 }
 
 /** The SKB data describes the national CPNS 2026 selection only. */
-function skbAgencyFor(instansi) {
-  return state.skb?.byInstansi.get(instansi) || null;
+function skbAgencyFor(agency) {
+  return state.skb?.byAgency.get(agency) || null;
 }
 
 function skbText(name) {
@@ -21,7 +21,7 @@ function skbText(name) {
 }
 
 function slugify(name) {
-  return norm(name).normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64) || 'instansi';
+  return norm(name).normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64) || 'agency';
 }
 
 /** URL slug, derived from the SSCASN agency name only, so links work even when the SKB data is unavailable. */
@@ -149,19 +149,19 @@ function agencyStats() {
   for (const r of state.rows) {
     let a = map.get(r.instansi);
     if (!a) {
-      a = { name: r.instansi, formasi: 0, kuota: 0, rows: [], jobs: new Map(), majors: new Map(), jenis: new Map() };
+      a = { name: r.instansi, formations: 0, quota: 0, rows: [], jobs: new Map(), majors: new Map(), formationTypes: new Map() };
       map.set(r.instansi, a);
     }
     const q = r.jumlah || 0;
-    a.formasi += 1; a.kuota += q; a.rows.push(r);
+    a.formations += 1; a.quota += q; a.rows.push(r);
     let j = a.jobs.get(r.nama_jabatan);
-    if (!j) a.jobs.set(r.nama_jabatan, j = { name: r.nama_jabatan, formasi: 0, kuota: 0, min: Infinity, max: 0 });
-    j.formasi += 1; j.kuota += q;
+    if (!j) a.jobs.set(r.nama_jabatan, j = { name: r.nama_jabatan, formations: 0, quota: 0, min: Infinity, max: 0 });
+    j.formations += 1; j.quota += q;
     if (r.penghasilan_min > 0) j.min = Math.min(j.min, r.penghasilan_min);
     if (r.penghasilan_max > 0) j.max = Math.max(j.max, r.penghasilan_max);
     for (const m of r._majors) a.majors.set(m, (a.majors.get(m) || 0) + 1);
-    const jt = r.jenis_formasi || '–';
-    a.jenis.set(jt, (a.jenis.get(jt) || 0) + q);
+    const typeName = r.jenis_formasi || '–';
+    a.formationTypes.set(typeName, (a.formationTypes.get(typeName) || 0) + q);
   }
   agencyCache = { rows: state.rows, map };
   return map;
@@ -194,7 +194,7 @@ function renderAgenciesView() {
       <label class="input-icon page-search"><span class="sr-only">${esc(t('agenciesSearchLabel'))}</span>${icon('search')}
         <input type="search" id="agencySearch" value="${esc(state.agencyQuery)}" placeholder="${esc(t('agenciesSearchPlaceholder'))}" autocomplete="off"></label>
       <div class="seg" role="group" aria-label="${esc(t('agSortLabel'))}">
-        ${sortBtn('kuota', 'agSortQuota')}${state.applicants ? sortBtn('ratio', 'agSortRatio') : ''}${sortBtn('name', 'agSortName')}
+        ${sortBtn('quota', 'agSortQuota')}${state.applicants ? sortBtn('ratio', 'agSortRatio') : ''}${sortBtn('name', 'agSortName')}
       </div>
     </div>
     <ul class="agency-grid" id="agencyGrid"></ul>`;
@@ -208,8 +208,8 @@ function renderAgencyGrid() {
   const list = [...agencyStats().values()].filter((a) => !q || norm(a.name).includes(q));
   const ratio = (a) => applicantsFor(a.name)?.ratio ?? -1;
   list.sort((a, b) => (state.agencySort === 'name' ? collator.compare(a.name, b.name)
-    : state.agencySort === 'ratio' ? ratio(b) - ratio(a) || b.kuota - a.kuota
-      : b.kuota - a.kuota));
+    : state.agencySort === 'ratio' ? ratio(b) - ratio(a) || b.quota - a.quota
+      : b.quota - a.quota));
   if (!list.length) { grid.innerHTML = `<li class="empty-inline">${esc(t('agenciesNoMatch'))}</li>`; return; }
   const national = isNationalEvent();
   grid.innerHTML = list.map((a) => {
@@ -221,8 +221,8 @@ function renderAgencyGrid() {
         ${icon('right', 'ac-chev')}
       </span>
       <span class="ac-stats">
-        <span><b>${nf.format(a.kuota)}</b> ${esc(t('acQuota').toLowerCase())}</span>
-        <span><b>${nf.format(a.formasi)}</b> ${esc(t('acFormations').toLowerCase())}</span>
+        <span><b>${nf.format(a.quota)}</b> ${esc(t('acQuota').toLowerCase())}</span>
+        <span><b>${nf.format(a.formations)}</b> ${esc(t('acFormations').toLowerCase())}</span>
         ${ratioBadgeHtml(a.name)}
       </span>
       ${sum ? `<span class="ac-skb ${sum.kind}">${sum.group ? skbBarHtml(sum.group.components, true) : ''}<span>${esc(sum.text)}</span></span>` : ''}
@@ -240,7 +240,7 @@ function renderAgencyProfile(box, slug) {
   const national = isNationalEvent();
   const app = applicantsFor(a.name);
   const ag = national ? skbAgencyFor(a.name) : null;
-  const jobs = [...a.jobs.values()].sort((x, y) => y.kuota - x.kuota || y.formasi - x.formasi);
+  const jobs = [...a.jobs.values()].sort((x, y) => y.quota - x.quota || y.formations - x.formations);
   const kpi = (label, value, hero = false) => `<div class="kpi${hero ? ' kpi-hero' : ''}"><div class="k">${esc(label)}</div><div class="v">${value}</div></div>`;
 
   // Registration (applicant recap)
@@ -248,7 +248,7 @@ function renderAgencyProfile(box, slug) {
   if (app) {
     const tier = ratioTier(app.ratio);
     reg = `<dl class="reg-list">
-        <div><dt>${esc(t('regChose'))}</dt><dd>${nf.format(app.pelamar)}</dd></div>
+        <div><dt>${esc(t('regChose'))}</dt><dd>${nf.format(app.applicants)}</dd></div>
         <div><dt>${esc(t('regSubmitted'))}</dt><dd>${nf.format(app.submit)}</dd></div>
         <div class="reg-ratio"><dt>${esc(t('regRatio'))}</dt><dd>${esc(formatRatio(app.ratio))} <span class="tier-tag ${tier.key}">${esc(tier.tag)}</span></dd></div>
       </dl>
@@ -272,17 +272,17 @@ function renderAgencyProfile(box, slug) {
   }
 
   const majors = [...a.majors.entries()].sort((x, y) => y[1] - x[1] || collator.compare(x[0], y[0])).slice(0, 12);
-  const jenis = [...a.jenis.entries()].sort((x, y) => y[1] - x[1]);
+  const formationTypes = [...a.formationTypes.entries()].sort((x, y) => y[1] - x[1]);
   const biggest = [...a.rows].sort((x, y) => (y.jumlah || 0) - (x.jumlah || 0)).slice(0, 5);
   const ratioKpi = app ? `${esc(formatRatio(app.ratio))}` : '–';
   // Several SKB groups need the full width; the short formation-type panel then sits next to the registration.
   const wideSkb = Boolean(ag && ag.groups.filter(hasComponents).length > 1);
   const skbPanel = `<section class="panel"><h2 class="panel-title">${icon('clipboard')}${esc(t('skbTitle'))}</h2><div class="skb-groups${wideSkb ? ' cols' : ''}">${skbHtml}</div></section>`;
-  const jenisPanel = `<section class="panel">
-      <h2 class="panel-title">${icon('layers')}${esc(t('jenisTitle'))}</h2>
-      <ul class="share-list">${jenis.map(([name, q]) => `<li>
+  const formationTypePanel = `<section class="panel">
+      <h2 class="panel-title">${icon('layers')}${esc(t('formationTypeTitle'))}</h2>
+      <ul class="share-list">${formationTypes.map(([name, q]) => `<li>
         <div class="share-top"><span>${esc(name)}</span><b>${nf.format(q)} ${esc(t('openingsWord'))}</b></div>
-        <span class="bar-track"><i style="width:${Math.max(2, (q / a.kuota) * 100)}%"></i></span></li>`).join('')}</ul>
+        <span class="bar-track"><i style="width:${Math.max(2, (q / a.quota) * 100)}%"></i></span></li>`).join('')}</ul>
     </section>`;
 
   box.innerHTML = `
@@ -291,17 +291,17 @@ function renderAgencyProfile(box, slug) {
       <div class="ph-title">
         <span class="ph-icon" aria-hidden="true">${icon('building')}</span>
         <div><h1 tabindex="-1">${esc(a.name)}</h1>
-          <p class="lead">${esc(t('profileLead', a.name, nf.format(a.kuota), nf.format(a.formasi), nf.format(a.jobs.size)))}</p>
+          <p class="lead">${esc(t('profileLead', a.name, nf.format(a.quota), nf.format(a.formations), nf.format(a.jobs.size)))}</p>
           <p class="muted small">${esc(t('profileEvent', state.eventName))}</p></div>
       </div>
       <button class="btn primary" type="button" data-pg="filter-agency">${icon('layers')}${esc(t('viewAllFormations'))}</button>
     </header>
     <section class="stats-overview"><div class="stats-kpis">
-      ${kpi(t('kpiQuota'), nf.format(a.kuota), true)}${kpi(t('kpiFormations'), nf.format(a.formasi))}${kpi(t('kpiPositions'), nf.format(a.jobs.size))}${kpi(t('kpiCompetition'), ratioKpi)}
+      ${kpi(t('kpiQuota'), nf.format(a.quota), true)}${kpi(t('kpiFormations'), nf.format(a.formations))}${kpi(t('kpiPositions'), nf.format(a.jobs.size))}${kpi(t('kpiCompetition'), ratioKpi)}
     </div></section>
     <div class="page-grid">
       <section class="panel"><h2 class="panel-title">${icon('users')}${esc(t('regTitle'))}</h2>${reg}</section>
-      ${wideSkb ? jenisPanel : skbPanel}
+      ${wideSkb ? formationTypePanel : skbPanel}
     </div>
     ${wideSkb ? skbPanel : ''}
     <section class="panel">
@@ -310,7 +310,7 @@ function renderAgencyProfile(box, slug) {
         <table class="stat-table"><thead><tr><th scope="col">${esc(t('colPosition'))}</th><th scope="col">${esc(t('colFormations'))}</th><th scope="col">${esc(t('colQuota'))}</th><th scope="col">${esc(t('colIncome'))}</th></tr></thead>
         <tbody>${jobs.slice(0, 10).map((j) => `<tr>
           <th scope="row"><button type="button" class="link-row" data-pg="job" data-value="${esc(j.name)}">${esc(j.name)}</button></th>
-          <td>${nf.format(j.formasi)}</td><td>${nf.format(j.kuota)}</td>
+          <td>${nf.format(j.formations)}</td><td>${nf.format(j.quota)}</td>
           <td class="pay">${j.max ? salaryText(j.min === Infinity ? 0 : j.min, j.max) : '–'}</td></tr>`).join('')}</tbody></table>
       </div>
     </section>
@@ -321,7 +321,7 @@ function renderAgencyProfile(box, slug) {
           <span class="bar-rank">${i + 1}</span><span class="rl-name">${esc(m)}</span><span class="rl-val">${esc(t('majorFormations', nf.format(n)))}</span></button></li>`).join('')}</ul>` : '<p class="muted">–</p>'}
       </section>
       <div class="page-stack">
-        ${wideSkb ? '' : jenisPanel}
+        ${wideSkb ? '' : formationTypePanel}
         <section class="panel">
           <h2 class="panel-title">${icon('users')}${esc(t('biggestTitle'))}</h2>
           <ul class="big-list">${biggest.map((r) => `<li><button type="button" data-pg="formation" data-id="${esc(r.id)}" title="${esc(t('openInList', r.nama_jabatan))}">
@@ -350,10 +350,10 @@ function onAgenciesClick(e) {
   if (!act) return;
   const a = agencyBySlug(state.route.agency);
   if (!a) return;
-  const only = (extra = {}) => (f) => Object.assign(f, DEFAULT_FILTERS(), { instansi: [a.name] }, extra);
+  const only = (extra = {}) => (f) => Object.assign(f, DEFAULT_FILTERS(), { agency: [a.name] }, extra);
   if (act.dataset.pg === 'filter-agency') showAllTabWith(only());
   else if (act.dataset.pg === 'job') showAllTabWith(only({ q: act.dataset.value }));
-  else if (act.dataset.pg === 'major') showAllTabWith(only({ jurusan: [act.dataset.value] }));
+  else if (act.dataset.pg === 'major') showAllTabWith(only({ major: [act.dataset.value] }));
   else if (act.dataset.pg === 'formation') showAllTabWith(only(), act.dataset.id);
 }
 

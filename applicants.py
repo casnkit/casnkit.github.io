@@ -150,10 +150,10 @@ def parse_html(html: str) -> dict:
         if "instansi" in low:
             col["name"] = i
         elif "memilih" in low:
-            col["pelamar"] = i
+            col["applicants"] = i
         elif "submit" in low and "per" not in low:
             col["submit"] = i
-    if set(col) != {"name", "pelamar", "submit"}:
+    if set(col) != {"name", "applicants", "submit"}:
         raise ApplicantsError(f"unexpected table headers: {p.headers}")
 
     rows, no_data = [], []
@@ -162,13 +162,13 @@ def parse_html(html: str) -> dict:
             if r:
                 no_data.append(r[0])  # e.g. "Belum ada data BKN" spans the number columns
             continue
-        rows.append({"instansi": r[col["name"]], "pelamar": _int(r[col["pelamar"]]), "submit": _int(r[col["submit"]])})
+        rows.append({"instansi": r[col["name"]], "applicants": _int(r[col["applicants"]]), "submit": _int(r[col["submit"]])})
 
     totals = {}
     for label, value in p.pairs:
         low = label.lower()
         if "memilih" in low:
-            totals["pelamar"] = _int(value)
+            totals["applicants"] = _int(value)
         elif "submit" in low:
             totals["submit"] = _int(value)
 
@@ -181,8 +181,28 @@ def parse_html(html: str) -> dict:
     return {"as_of": as_of.isoformat(), "totals": totals, "rows": rows, "no_data": no_data}
 
 
+def _upgrade_counts(obj):
+    """Rename the legacy `pelamar` key (the old name of `applicants`) in a row or totals dict."""
+    if isinstance(obj, dict) and "pelamar" in obj and "applicants" not in obj:
+        return {("applicants" if k == "pelamar" else k): v for k, v in obj.items()}
+    return obj
+
+
+def _upgrade_legacy(data):
+    """Accept data stored before the rename (snapshot, cache, published site) next to the current schema."""
+    if not isinstance(data, dict):
+        return data
+    out = dict(data)
+    if isinstance(out.get("rows"), list):
+        out["rows"] = [_upgrade_counts(r) for r in out["rows"]]
+    if "totals" in out:
+        out["totals"] = _upgrade_counts(out["totals"])
+    return out
+
+
 def validate(data: dict) -> dict:
-    """Raise ApplicantsError unless the data is internally consistent. Returns the data for chaining."""
+    """Raise ApplicantsError unless the data is internally consistent. Returns the (upgraded) data for chaining."""
+    data = _upgrade_legacy(data)
     try:
         rows, totals = data["rows"], data["totals"]
         datetime.fromisoformat(data["as_of"])
@@ -192,15 +212,15 @@ def validate(data: dict) -> dict:
         raise ApplicantsError(f"only {len(rows)} agencies in the table (expected at least {MIN_ROWS})")
     seen = set()
     for r in rows:
-        if not (isinstance(r.get("pelamar"), int) and isinstance(r.get("submit"), int)):
+        if not (isinstance(r.get("applicants"), int) and isinstance(r.get("submit"), int)):
             raise ApplicantsError(f"non-numeric counts for {r.get('instansi')!r}")
-        if r["pelamar"] < 0 or r["submit"] < 0 or r["submit"] > r["pelamar"]:
-            raise ApplicantsError(f"implausible counts for {r['instansi']!r}: {r['pelamar']} / {r['submit']}")
+        if r["applicants"] < 0 or r["submit"] < 0 or r["submit"] > r["applicants"]:
+            raise ApplicantsError(f"implausible counts for {r['instansi']!r}: {r['applicants']} / {r['submit']}")
         key = _norm(r["instansi"])
         if not key or key in seen:
             raise ApplicantsError(f"empty or duplicate agency name: {r['instansi']!r}")
         seen.add(key)
-    for field in ("pelamar", "submit"):
+    for field in ("applicants", "submit"):
         total = sum(r[field] for r in rows)
         if totals.get(field) != total:
             raise ApplicantsError(f"rows add up to {total} {field} but the page says {totals.get(field)}")
@@ -266,7 +286,7 @@ def to_output(data: dict, event_id: str | None) -> dict:
     rows = []
     for r in data["rows"]:
         name = ALIASES.get(_norm(r["instansi"]), r["instansi"])
-        rows.append({"instansi": name, "pelamar": r["pelamar"], "submit": r["submit"]})
+        rows.append({"instansi": name, "applicants": r["applicants"], "submit": r["submit"]})
     return {
         "event_id": event_id,
         "as_of": data["as_of"],

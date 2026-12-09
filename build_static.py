@@ -105,11 +105,11 @@ def main() -> int:
     parser.add_argument("--fallback-url", default=os.environ.get("SITE_URL", ""))
     args = parser.parse_args()
     out = (ROOT / args.out).resolve()
-    formasi_dir = out / "api" / "formasi"
+    formations_dir = out / "api" / "formasi"
 
     if out.exists():
         shutil.rmtree(out)
-    formasi_dir.mkdir(parents=True)
+    formations_dir.mkdir(parents=True)
 
     # UI files (relative paths so it works under https://user.github.io/<repo>/)
     for src in server.WEB_DIR.iterdir():
@@ -148,11 +148,11 @@ def main() -> int:
         eid = ev["event_id"]
         if not server.EVENT_ID_RE.match(eid):
             continue
-        target = formasi_dir / f"{eid}.json"
+        target = formations_dir / f"{eid}.json"
         print(f"Event {ev['nama_event']} ({eid})", flush=True)
         try:
             raw = fetch_with_retries(f"spf/{eid}", retries)
-            payload = server.build_formasi_payload(eid, raw, time.time(), False)
+            payload = server.build_formations_payload(eid, raw, time.time(), False)
             blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             target.write_bytes(gzip.compress(blob, 9))
             print(f"  {len(payload['rows'])} rows, {len(blob) / 1e6:.1f} MB raw", flush=True)

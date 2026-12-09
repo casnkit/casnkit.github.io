@@ -13,15 +13,20 @@ const CHIP_CAP = 6;       // selected chips shown per facet before "+n more"
 
 /** Facets: multi-select, OR within a facet, AND across facets, options cascade from the other filters. */
 const FACETS = [
-  { key: 'jurusan', icon: 'cap' },
-  { key: 'jenjang', icon: 'layers' },
-  { key: 'instansi', icon: 'building' },
-  { key: 'jenis', icon: 'users' },
+  { key: 'major', icon: 'cap' },
+  { key: 'level', icon: 'layers' },
+  { key: 'agency', icon: 'building' },
+  { key: 'formationType', icon: 'users' },
 ];
 const FACET_BY_KEY = Object.fromEntries(FACETS.map((f) => [f.key, f]));
 
+/** Filter keys used by prefs saved before the English rename. */
+const LEGACY_FILTER_KEYS = {
+  jurusan: 'major', jenjang: 'level', gaji: 'income', lokasi: 'location', instansi: 'agency', jenis: 'formationType', usia: 'age',
+};
+
 const DEFAULT_FILTERS = () => ({
-  q: '', lokasi: [], jurusan: [], jenjang: [], instansi: [], jenis: [], usia: '', gaji: '', str: '',
+  q: '', location: [], major: [], level: [], agency: [], formationType: [], age: '', income: '', str: '',
 });
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -49,14 +54,14 @@ const state = {
   sort: 'default',
   marks: {},
   loading: false,
-  applicants: null,           // { event_id, as_of, rows, by_instansi, source_url, source_label } or null
-  instansiQuota: new Map(),   // agency -> total openings of ALL its formations in the loaded event
-  statsSort: { key: 'kuota', dir: -1 },
-  skb: null,                  // { as_of, schedule, agencies, byInstansi, ... } from /api/skb, or null
+  applicants: null,           // { event_id, as_of, rows, by_agency, source_url, source_label } or null
+  agencyQuota: new Map(),   // agency -> total openings of ALL its formations in the loaded event
+  statsSort: { key: 'quota', dir: -1 },
+  skb: null,                  // { as_of, schedule, agencies, byAgency, ... } from /api/skb, or null
   skbFailed: false,
   route: { agency: null },    // /agencies/<slug>
   agencyQuery: '',
-  agencySort: 'kuota',
+  agencySort: 'quota',
   skbQuery: '',
   skbFilter: 'all',
   cmp: { ids: [], eventId: null, diffOnly: false, expand: {} },  // formations picked for /compare (see compare.js)
@@ -259,7 +264,11 @@ function loadPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     const base = DEFAULT_FILTERS();
-    const saved = p.filters || {};
+    const saved = { ...(p.filters || {}) };
+    // Prefs saved before the English rename used Indonesian filter keys; carry them over once.
+    for (const [oldKey, newKey] of Object.entries(LEGACY_FILTER_KEYS)) {
+      if (saved[newKey] === undefined && saved[oldKey] !== undefined) saved[newKey] = saved[oldKey];
+    }
     for (const k of Object.keys(base)) {
       if (Array.isArray(base[k])) base[k] = Array.isArray(saved[k]) ? saved[k].filter((v) => typeof v === 'string') : [];
       else if (typeof saved[k] === 'string') base[k] = saved[k];
@@ -534,7 +543,7 @@ function emptyHtml(ic, title, body = '', action = '') {
   return `<div class="empty">${icon(ic)}<strong>${title}</strong>${body}${action}</div>`;
 }
 
-async function loadFormasi(refresh = false) {
+async function loadFormations(refresh = false) {
   state.loading = true;
   el('refreshBtn').disabled = true;
   el('eventSelect').disabled = true;
@@ -581,10 +590,10 @@ function prepareData(data) {
       _levels: levels,
       _majors: majors,
       _facet: {
-        jurusan: majors,
-        jenjang: levels,
-        instansi: [r.instansi || '–'],
-        jenis: [r.jenis_formasi || '–'],
+        major: majors,
+        level: levels,
+        agency: [r.instansi || '–'],
+        formationType: [r.jenis_formasi || '–'],
       },
       _loc: loc[0] === r.instansi && loc.length > 1 ? loc.slice(1) : loc,
       _locLower: norm(r.lokasi_formasi),
@@ -594,8 +603,8 @@ function prepareData(data) {
     if (state.marks[r.id]) state.marks[r.id].snap = snapshot(row); // keep snapshots fresh
     return row;
   });
-  state.instansiQuota = new Map();
-  for (const r of state.rows) state.instansiQuota.set(r.instansi, (state.instansiQuota.get(r.instansi) || 0) + (r.jumlah || 0));
+  state.agencyQuota = new Map();
+  for (const r of state.rows) state.agencyQuota.set(r.instansi, (state.agencyQuota.get(r.instansi) || 0) + (r.jumlah || 0));
   renderDataMeta();
 }
 
@@ -620,9 +629,9 @@ function pruneFilters() {
 function baseTester() {
   const f = state.filters;
   const words = norm(f.q).split(/\s+/).filter(Boolean);
-  const places = f.lokasi.map(norm);
-  const age = parseInt(f.usia, 10);
-  const minSalary = parseFloat(f.gaji) * 1e6;
+  const places = f.location.map(norm);
+  const age = parseInt(f.age, 10);
+  const minSalary = parseFloat(f.income) * 1e6;
   const hasAge = !Number.isNaN(age);
   const hasSalary = !Number.isNaN(minSalary);
   return (r) => {
@@ -685,8 +694,8 @@ function applyFilters(resetPage = true) {
 
 function activeFilterCount() {
   const f = state.filters;
-  return f.jurusan.length + f.jenjang.length + f.instansi.length + f.jenis.length + f.lokasi.length
-    + (f.q.trim() ? 1 : 0) + (f.usia ? 1 : 0) + (f.gaji ? 1 : 0) + (f.str ? 1 : 0);
+  return f.major.length + f.level.length + f.agency.length + f.formationType.length + f.location.length
+    + (f.q.trim() ? 1 : 0) + (f.age ? 1 : 0) + (f.income ? 1 : 0) + (f.str ? 1 : 0);
 }
 
 function filtersChanged() {
@@ -705,7 +714,7 @@ function toggleFacetValue(key, value) {
 
 function removeFilter(kind, value) {
   const f = state.filters;
-  if (FACET_BY_KEY[kind] || kind === 'lokasi') f[kind] = f[kind].filter((v) => v !== value);
+  if (FACET_BY_KEY[kind] || kind === 'location') f[kind] = f[kind].filter((v) => v !== value);
   else f[kind] = '';
   syncStaticInputs();
   filtersChanged();
@@ -749,7 +758,7 @@ function buildFacetShells() {
 
 function renderFilterPanel() {
   for (const f of FACETS) renderFacet(f);
-  renderLokasiChips();
+  renderLocationChips();
   const n = activeFilterCount();
   const fc = el('filterCount');
   fc.hidden = !n;
@@ -826,25 +835,25 @@ function renderFacetList(f, box) {
   $('[data-role="clear"]', box).hidden = !selected.size;
 }
 
-function renderLokasiChips() {
-  el('lokasiChips').innerHTML = state.filters.lokasi.map((v) => chipHtml('lokasi', v)).join('');
+function renderLocationChips() {
+  el('locationChips').innerHTML = state.filters.location.map((v) => chipHtml('location', v)).join('');
 }
 
-function addLokasi(raw) {
+function addLocation(raw) {
   const parts = String(raw).split(',').map((s) => s.trim()).filter(Boolean);
   let changed = false;
   for (const p of parts) {
-    if (!state.filters.lokasi.some((x) => norm(x) === norm(p))) { state.filters.lokasi.push(p); changed = true; }
+    if (!state.filters.location.some((x) => norm(x) === norm(p))) { state.filters.location.push(p); changed = true; }
   }
-  el('fLokasiInput').value = '';
+  el('fLocationInput').value = '';
   if (changed) filtersChanged();
 }
 
 function syncStaticInputs() {
   const f = state.filters;
   el('fQ').value = f.q;
-  el('fUsia').value = f.usia;
-  el('fGaji').value = f.gaji;
+  el('fAge').value = f.age;
+  el('fIncome').value = f.income;
   el('fStr').value = f.str;
   el('sortSelect').value = state.sort;
   sortPicker.sync();
@@ -980,7 +989,7 @@ function locCrumbs(parts) {
 
 function cardHtml(r) {
   const mark = state.marks[r.id];
-  const selMajors = new Set(state.filters.jurusan);
+  const selMajors = new Set(state.filters.major);
   let chips;
   if (selMajors.size) {
     const hits = r._majors.filter((m) => selMajors.has(m));
@@ -1024,10 +1033,10 @@ function renderActiveBar() {
   const f = state.filters;
   const chips = [];
   for (const fac of FACETS) for (const v of f[fac.key]) chips.push(chipHtmlKv(fac.key, facetCopy(fac.key).short, v));
-  for (const v of f.lokasi) chips.push(chipHtmlKv('lokasi', t('activeLocation'), v));
+  for (const v of f.location) chips.push(chipHtmlKv('location', t('activeLocation'), v));
   if (f.q.trim()) chips.push(chipHtmlKv('q', t('activeSearch'), f.q.trim(), f.q));
-  if (f.usia) chips.push(chipHtmlKv('usia', t('activeAge'), f.usia, f.usia));
-  if (f.gaji) chips.push(chipHtmlKv('gaji', t('activeIncome'), `Rp ${f.gaji} jt`, f.gaji));
+  if (f.age) chips.push(chipHtmlKv('age', t('activeAge'), f.age, f.age));
+  if (f.income) chips.push(chipHtmlKv('income', t('activeIncome'), `Rp ${f.income} jt`, f.income));
   if (f.str) chips.push(chipHtmlKv('str', t('activeStr'), f.str === 'yes' ? t('activeStrYes') : t('activeStrNo'), f.str));
   const bar = el('activeBar');
   bar.hidden = !chips.length;
@@ -1142,7 +1151,7 @@ function renderDetail() {
     return;
   }
   const mark = state.marks[r.id];
-  const selMajors = new Set(state.filters.jurusan);
+  const selMajors = new Set(state.filters.major);
   const reqs = (r.req || []).map((i) => state.reqs[i]).filter(Boolean);
   box.innerHTML = `
     <div class="detail-head">
@@ -1228,7 +1237,7 @@ async function openMarked(id) {
     el('eventSelect').value = m.event_id;
     eventPicker.sync();
     savePrefs();
-    await loadFormasi();
+    await loadFormations();
   }
   if (state.byId.has(id)) selectFormation(id);
   else toast(t('toastNotInData'));
@@ -1300,8 +1309,8 @@ async function importJson(file) {
 function bindUi() {
   // Plain filters
   el('fQ').addEventListener('input', debounce((e) => { state.filters.q = e.target.value; filtersChanged(); }, 200));
-  el('fUsia').addEventListener('input', debounce((e) => { state.filters.usia = e.target.value; filtersChanged(); }, 250));
-  el('fGaji').addEventListener('input', debounce((e) => { state.filters.gaji = e.target.value; filtersChanged(); }, 250));
+  el('fAge').addEventListener('input', debounce((e) => { state.filters.age = e.target.value; filtersChanged(); }, 250));
+  el('fIncome').addEventListener('input', debounce((e) => { state.filters.income = e.target.value; filtersChanged(); }, 250));
   el('fStr').addEventListener('change', (e) => { state.filters.str = e.target.value; filtersChanged(); });
   el('sortSelect').addEventListener('change', (e) => {
     state.sort = e.target.value;
@@ -1312,16 +1321,16 @@ function bindUi() {
   el('resetFilters').addEventListener('click', resetFilters);
 
   // Location tokens
-  const lok = el('fLokasiInput');
-  lok.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addLokasi(lok.value); }
-    else if (e.key === 'Backspace' && !lok.value && state.filters.lokasi.length) {
-      state.filters.lokasi.pop();
+  const locInput = el('fLocationInput');
+  locInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addLocation(locInput.value); }
+    else if (e.key === 'Backspace' && !locInput.value && state.filters.location.length) {
+      state.filters.location.pop();
       filtersChanged();
     }
   });
-  lok.addEventListener('blur', () => { if (lok.value.trim()) addLokasi(lok.value); });
-  el('lokasiChips').addEventListener('click', onRemoveClick);
+  locInput.addEventListener('blur', () => { if (locInput.value.trim()) addLocation(locInput.value); });
+  el('locationChips').addEventListener('click', onRemoveClick);
 
   // Facets (event delegation)
   const facets = el('facets');
@@ -1380,7 +1389,7 @@ function bindUi() {
     state.selected.all = state.selected.marked = null;
     eventPicker.sync();
     savePrefs();
-    loadFormasi();
+    loadFormations();
   });
   pickers.forEach((p) => p.bind());
   document.addEventListener('pointerdown', (e) => {
@@ -1390,7 +1399,7 @@ function bindUi() {
   el('refreshBtn').addEventListener('click', async () => {
     if (state.loading) return;
     await loadEvents(true);
-    loadFormasi(true);
+    loadFormations(true);
   });
   el('themeBtn').addEventListener('click', toggleTheme);
   el('helpBtn').addEventListener('click', () => openOnboarding(0));
@@ -1414,7 +1423,7 @@ function bindUi() {
 
   el('list').addEventListener('click', (e) => {
     if (e.target.closest('[data-action="reset"]')) return resetFilters();
-    if (e.target.closest('[data-action="retry"]')) return loadFormasi();
+    if (e.target.closest('[data-action="retry"]')) return loadFormations();
     const card = e.target.closest('.card');
     if (!card) return;
     if (e.target.closest('[data-action="mark"]')) return toggleMark(card.dataset.id);
@@ -1515,7 +1524,11 @@ async function loadApplicants() {
   try {
     const data = await api('/api/applicants');
     if (!data || !Array.isArray(data.rows) || !data.rows.length) throw new Error('empty response');
-    data.by_instansi = Object.fromEntries(data.rows.map((r) => [r.instansi, r]));
+    // Older builds (and the already published site) call the applicant count `pelamar`; accept both.
+    const upgrade = (o) => (o && o.applicants === undefined && o.pelamar !== undefined ? { ...o, applicants: o.pelamar } : o);
+    data.rows = data.rows.map(upgrade);
+    if (data.totals) data.totals = upgrade(data.totals);
+    data.by_agency = Object.fromEntries(data.rows.map((r) => [r.instansi, r]));
     state.applicants = data;
   } catch (e) {
     state.applicants = null; // the statistics tab and the shortlist badges then simply leave the applicant numbers out
@@ -1535,7 +1548,7 @@ async function loadSkb() {
   try {
     const data = await api('/api/skb');
     if (!data || !Array.isArray(data.agencies) || !data.agencies.length) throw new Error('empty response');
-    data.byInstansi = new Map(data.agencies.map((a) => [a.instansi, a]));
+    data.byAgency = new Map(data.agencies.map((a) => [a.instansi, a]));
     state.skb = data;
     state.skbFailed = false;
   } catch (e) {
@@ -1548,21 +1561,21 @@ async function loadSkb() {
 }
 
 /** Applicant numbers only describe the national selection, and the quota map only the loaded event. */
-function applicantsFor(instansi) {
+function applicantsFor(agency) {
   const a = state.applicants;
   if (!a || !a.event_id || a.event_id !== state.eventId) return null;
-  const row = a.by_instansi[instansi];
-  const quota = state.instansiQuota.get(instansi);
+  const row = a.by_agency[agency];
+  const quota = state.agencyQuota.get(agency);
   if (!row || !quota) return null;
-  return { pelamar: row.pelamar, submit: row.submit, quota, ratio: row.submit / quota };
+  return { applicants: row.applicants, submit: row.submit, quota, ratio: row.submit / quota };
 }
 
-function compBadge(instansi, eventId) {
-  const c = eventId === state.eventId ? applicantsFor(instansi) : null;
+function compBadge(agency, eventId) {
+  const c = eventId === state.eventId ? applicantsFor(agency) : null;
   if (!c) return '';
   const ratioStr = formatRatio(c.ratio);
   const tier = ratioTier(c.ratio);
-  const title = t('compBadgeTitle', ratioStr, nf.format(c.pelamar), nf.format(c.submit), nf.format(c.quota), fmtAsOf(state.applicants.as_of));
+  const title = t('compBadgeTitle', ratioStr, nf.format(c.applicants), nf.format(c.submit), nf.format(c.quota), fmtAsOf(state.applicants.as_of));
   return `<span class="badge comp ${tier.key}" title="${esc(title)}">${icon('users')}${esc(t('compBadge', ratioStr, tier.surplus))}</span>`;
 }
 
@@ -1583,19 +1596,19 @@ function computeStats(rows) {
     const q = r.jumlah || 0;
     quota += q;
     let j = jobs.get(r.nama_jabatan);
-    if (!j) jobs.set(r.nama_jabatan, j = { name: r.nama_jabatan, formasi: 0, kuota: 0, agencies: new Set(), minSum: 0, minN: 0 });
-    j.formasi += 1; j.kuota += q; j.agencies.add(r.instansi);
+    if (!j) jobs.set(r.nama_jabatan, j = { name: r.nama_jabatan, formations: 0, quota: 0, agencies: new Set(), minSum: 0, minN: 0 });
+    j.formations += 1; j.quota += q; j.agencies.add(r.instansi);
     if (r.penghasilan_min > 0) { j.minSum += r.penghasilan_min; j.minN += 1; }
     let a = agencies.get(r.instansi);
-    if (!a) agencies.set(r.instansi, a = { name: r.instansi, formasi: 0, kuota: 0 });
-    a.formasi += 1; a.kuota += q;
+    if (!a) agencies.set(r.instansi, a = { name: r.instansi, formations: 0, quota: 0 });
+    a.formations += 1; a.quota += q;
     for (const m of r._majors) majors.set(m, (majors.get(m) || 0) + q);
   }
   const jobList = [...jobs.values()];
   const withIncome = jobList.filter((j) => j.minN > 0).map((j) => ({ name: j.name, avg: j.minSum / j.minN }));
   return {
-    formasi: rows.length, quota, agencies: [...agencies.values()], jobCount: jobs.size,
-    topJobs: jobList.sort((a, b) => b.kuota - a.kuota || b.formasi - a.formasi).slice(0, 10),
+    formations: rows.length, quota, agencies: [...agencies.values()], jobCount: jobs.size,
+    topJobs: jobList.sort((a, b) => b.quota - a.quota || b.formations - a.formations).slice(0, 10),
     topMajors: [...majors.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10),
     highIncome: [...withIncome].sort((a, b) => b.avg - a.avg).slice(0, 5),
     lowIncome: [...withIncome].sort((a, b) => a.avg - b.avg).slice(0, 5),
@@ -1651,8 +1664,8 @@ function statsTable(agencies, showApplicants) {
   const { key, dir } = state.statsSort;
   const rows = agencies.map((a) => ({ ...a, app: showApplicants ? applicantsFor(a.name) : null }));
   const val = (r) => ({
-    name: r.name, formasi: r.formasi, kuota: r.kuota,
-    pelamar: r.app?.pelamar, submit: r.app?.submit, ratio: r.app?.ratio,
+    name: r.name, formations: r.formations, quota: r.quota,
+    applicants: r.app?.applicants, submit: r.app?.submit, ratio: r.app?.ratio,
   }[key]);
   rows.sort((a, b) => {
     const x = val(a); const y = val(b);
@@ -1661,8 +1674,8 @@ function statsTable(agencies, showApplicants) {
     if (y == null) return -1;
     return (key === 'name' ? collator.compare(x, y) : x - y) * dir || collator.compare(a.name, b.name);
   });
-  const cols = [['name', 'colAgency'], ['formasi', 'colFormations'], ['kuota', 'colQuota']];
-  if (showApplicants) cols.push(['pelamar', 'colApplicants'], ['submit', 'colSubmitted'], ['ratio', 'colRatio']);
+  const cols = [['name', 'colAgency'], ['formations', 'colFormations'], ['quota', 'colQuota']];
+  if (showApplicants) cols.push(['applicants', 'colApplicants'], ['submit', 'colSubmitted'], ['ratio', 'colRatio']);
   const head = cols.map(([k, label]) => {
     const on = k === key;
     return `<th scope="col"${on ? ` aria-sort="${dir === 1 ? 'ascending' : 'descending'}"` : ''}>
@@ -1670,17 +1683,17 @@ function statsTable(agencies, showApplicants) {
   }).join('');
   const body = rows.map((r) => `<tr>
     <th scope="row"><button type="button" class="link-row" data-stats="agency" data-value="${esc(r.name)}" title="${esc(t('statsPickAgency', r.name))}">${esc(r.name)}</button></th>
-    <td>${nf.format(r.formasi)}</td><td>${nf.format(r.kuota)}</td>
+    <td>${nf.format(r.formations)}</td><td>${nf.format(r.quota)}</td>
     ${showApplicants ? (r.app
-      ? `<td>${nf.format(r.app.pelamar)}</td><td>${nf.format(r.app.submit)}</td><td class="ratio">${ratioCellHtml(r.app.ratio)}</td>`
+      ? `<td>${nf.format(r.app.applicants)}</td><td>${nf.format(r.app.submit)}</td><td class="ratio">${ratioCellHtml(r.app.ratio)}</td>`
       : `<td colspan="3" class="muted">${esc(t('noApplicantData'))}</td>`) : ''}
   </tr>`).join('');
   // Totals follow the filters like the rows above; agencies without BKN data add nothing to the applicant sums.
   const sum = (f) => rows.reduce((n, r) => n + (f(r) || 0), 0);
   const foot = `<tfoot><tr class="total-row">
     <th scope="row">${esc(t('statsTotalRow', nf.format(rows.length)))}</th>
-    <td>${nf.format(sum((r) => r.formasi))}</td><td>${nf.format(sum((r) => r.kuota))}</td>
-    ${showApplicants ? `<td>${nf.format(sum((r) => r.app?.pelamar))}</td><td>${nf.format(sum((r) => r.app?.submit))}</td><td class="muted">–</td>` : ''}
+    <td>${nf.format(sum((r) => r.formations))}</td><td>${nf.format(sum((r) => r.quota))}</td>
+    ${showApplicants ? `<td>${nf.format(sum((r) => r.app?.applicants))}</td><td>${nf.format(sum((r) => r.app?.submit))}</td><td class="muted">–</td>` : ''}
   </tr></tfoot>`;
   return `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(t('statsAgencies'))}">
     <table class="stat-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div>`;
@@ -1712,12 +1725,12 @@ function renderStats() {
   box.innerHTML = `
     <section class="stats-overview">
       <div class="stats-overview-head">
-        <div class="summary">${t('statsSummary', nf.format(s.formasi))} <span class="muted small">· ${esc(hasFilters ? t('statsNoteFiltered') : t('statsNoteAll'))}</span></div>
+        <div class="summary">${t('statsSummary', nf.format(s.formations))} <span class="muted small">· ${esc(hasFilters ? t('statsNoteFiltered') : t('statsNoteAll'))}</span></div>
         ${hasFilters ? `<button class="link" type="button" data-action="reset">${esc(t('clearAllFilters'))}</button>` : ''}
       </div>
       <div class="stats-kpis">
         ${kpi(t('kpiQuota'), s.quota, true)}
-        ${kpi(t('kpiFormations'), s.formasi)}
+        ${kpi(t('kpiFormations'), s.formations)}
         ${kpi(t('kpiAgencies'), s.agencies.length)}
         ${kpi(t('kpiPositions'), s.jobCount)}
       </div>
@@ -1725,7 +1738,7 @@ function renderStats() {
     <div class="stat-grid">
       <section class="stat-section">
         <div class="stat-head"><div><h3>${esc(t('statsTopJobs'))}</h3><p class="stat-sub">${esc(t('statsTopJobsHint'))}</p></div></div>
-        ${barList(s.topJobs.map((j) => ({ name: j.name, value: j.kuota, meta: t('statsJobMeta', nf.format(j.formasi), nf.format(j.agencies.size)) })), { action: 'job', hintKey: 'statsTopJobsHint' })}
+        ${barList(s.topJobs.map((j) => ({ name: j.name, value: j.quota, meta: t('statsJobMeta', nf.format(j.formations), nf.format(j.agencies.size)) })), { action: 'job', hintKey: 'statsTopJobsHint' })}
       </section>
       <section class="stat-section">
         <div class="stat-head"><div><div class="stat-title-row"><h3>${esc(t('statsTopMajors'))}</h3>${infoPopoverHtml('pop-majors', t('statsMajorsInfoAria'), t('statsTopMajorsHint'))}</div><p class="stat-sub">${esc(t('statsTopMajorsSub'))}</p></div></div>
@@ -1782,7 +1795,7 @@ function onStatsClick(e) {
   if (!pick) return undefined;
   const value = pick.dataset.value;
   if (pick.dataset.stats === 'agency') go(agencyHref(value));
-  else if (pick.dataset.stats === 'major') showAllTabWith((f) => { f.jurusan = [value]; });
+  else if (pick.dataset.stats === 'major') showAllTabWith((f) => { f.major = [value]; });
   else if (pick.dataset.stats === 'job') showAllTabWith((f) => { f.q = value; });
   return undefined;
 }
@@ -1950,7 +1963,7 @@ function openOnboarding(step = 0) {
   else if (state.tab === 'home') renderHome();
   if (await loadEvents()) {
     loadApplicants(); // independent of the formations: render again whenever it arrives
-    await loadFormasi();
+    await loadFormations();
     if (state.tab === 'stats') renderStats();
   }
 })();

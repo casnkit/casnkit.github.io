@@ -12,7 +12,7 @@ function homeFigures() {
   let quota = 0;
   const jobs = new Set();
   for (const r of state.rows) { quota += r.jumlah || 0; jobs.add(r.nama_jabatan); }
-  const value = { formasi: state.rows.length, quota, agencies: agencyStats().size, jobs: jobs.size };
+  const value = { formations: state.rows.length, quota, agencies: agencyStats().size, jobs: jobs.size };
   homeFiguresCache = { rows: state.rows, value };
   return value;
 }
@@ -48,7 +48,7 @@ function homeHeroHtml(fig) {
   return `<div class="home-hero-main">
       <p class="home-eyebrow">${icon(loading ? 'refresh' : 'check')}<span>${eyebrow}</span></p>
       <h1 id="homeHeroTitle" tabindex="-1">${esc(t('homeTitle'))}</h1>
-      <p class="home-lead">${esc(loading ? t('homeLeadLoading') : t('homeLead', nf.format(fig.formasi), ev))}</p>
+      <p class="home-lead">${esc(loading ? t('homeLeadLoading') : t('homeLead', nf.format(fig.formations), ev))}</p>
       <form class="home-search" role="search" data-home-search>
         <label class="home-search-label" for="homeQ">${esc(t('homeSearchLabel'))}</label>
         <div class="home-search-row">
@@ -71,7 +71,7 @@ function homeKpisHtml(fig) {
   const tile = (label, value, note = '', hero = false) => `<div class="home-kpi${hero ? ' is-hero' : ''}">
       <dt>${esc(label)}</dt><dd>${value}${note ? `<span class="home-kpi-note">${esc(note)}</span>` : ''}</dd></div>`;
   return `<dl class="home-kpis" aria-label="${esc(t('homeKpiAria'))}"${fig ? '' : ' aria-busy="true"'}>
-      ${tile(t('homeKpiFormasi'), v(fig?.formasi), '', true)}
+      ${tile(t('homeKpiFormations'), v(fig?.formations), '', true)}
       ${tile(t('homeKpiQuota'), v(fig?.quota))}
       ${tile(t('homeKpiAgencies'), v(fig?.agencies))}
       ${a ? tile(t('homeKpiSubmit'), v(a.totals.submit), t('homeKpiAsOf', fmtShortDate(a.as_of))) : tile(t('homeKpiJobs'), v(fig?.jobs))}
@@ -84,7 +84,7 @@ function homeNavHtml(fig) {
   const stages = homeStages();
   const a = homeApplicants();
   const items = [
-    { tab: 'all', icon: 'layers', title: t('tabAll'), desc: t('homeNavAllDesc'), meta: fig ? t('homeMetaFormasi', nf.format(fig.formasi)) : '' },
+    { tab: 'all', icon: 'layers', title: t('tabAll'), desc: t('homeNavAllDesc'), meta: fig ? t('homeMetaFormations', nf.format(fig.formations)) : '' },
     { tab: 'agencies', icon: 'building', title: t('tabAgencies'), desc: t('homeNavAgenciesDesc'), meta: fig ? t('homeMetaAgencies', nf.format(fig.agencies)) : '' },
     { tab: 'skb', icon: 'clipboard', title: t('tabSkb'), desc: t('homeNavSkbDesc'), meta: stages?.now.length ? t('homeMetaStage', skbText(stages.now[0].label)) : '' },
     { tab: 'stats', icon: 'chart', title: t('tabStats'), desc: t('homeNavStatsDesc'), meta: a ? t('homeMetaApplicants', fmtShortDate(a.as_of)) : '' },
@@ -164,7 +164,7 @@ function homeAboutHtml() {
   const official = '<a href="https://sscasn.bkn.go.id/" target="_blank" rel="noopener">sscasn.bkn.go.id</a>';
   const parts = [
     esc(t('homeAboutUnofficial')),
-    t('homeAboutFormasi', official, state.fetchedAt ? esc(fmtDate(state.fetchedAt)) : ''),
+    t('homeAboutFormations', official, state.fetchedAt ? esc(fmtDate(state.fetchedAt)) : ''),
     a ? t('homeAboutApplicants', `<a href="${esc(a.source_url)}" target="_blank" rel="noopener">${esc(a.source_label)}</a>`, esc(fmtShortDate(a.as_of))) : '',
     state.skb ? t('homeAboutSkb', `<a href="${esc(state.skb.source_url)}" target="_blank" rel="noopener">${esc(hostOf(state.skb.source_url))}</a>`) : '',
     `${esc(t('officialDisclaimerPre'))} ${official} ${esc(t('officialDisclaimerPost'))}`,
