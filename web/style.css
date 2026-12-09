@@ -471,15 +471,14 @@ select { cursor: pointer; }
   display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 14px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow-sm);
-  transition: border-color var(--t-fast);
+  cursor: pointer;
+  transition: border-color var(--t-fast), box-shadow var(--t-med);
 }
-.mrow:hover { border-color: var(--primary); }
-.mrow.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.mrow:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+.mrow.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft), var(--shadow-md); }
+.mrow .note { cursor: text; }
 .rank { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--star-soft); color: var(--star); font: 700 15px var(--font-head); font-variant-numeric: tabular-nums; }
 .mrow h3 { font-size: 15.5px; }
-.mrow h3 button { all: unset; cursor: pointer; }
-.mrow h3 button:hover { color: var(--primary); }
-.mrow h3 button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
 .mrow .note { width: 100%; margin-top: 10px; min-height: 40px; resize: vertical; font-size: 13px; }
 .mrow-actions { display: flex; flex-direction: column; gap: 6px; }
 .mrow-actions .btn { padding: 0 10px; }
@@ -646,7 +645,7 @@ select { cursor: pointer; }
 
 /* ------------------------------------------------------------------ onboarding dialog */
 .onboard {
-  /* Top-anchored rather than centred: cards differ in height, so only the bottom edge moves between steps. */
+  /* Top-anchored; all steps share one height (see .ob-stage), so the card does not resize between steps. */
   padding: 0; margin: min(12vh, 110px) auto auto; width: min(500px, calc(100vw - 24px));
   max-height: calc(100dvh - min(12vh, 110px) - 12px); overflow: auto;
   background: var(--surface); color: var(--text);
@@ -663,7 +662,9 @@ select { cursor: pointer; }
 .ob-top { display: flex; align-items: center; gap: 8px; padding: 12px 0 4px; margin-right: -12px; }
 .ob-step { flex: 1; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ob-lang .lang-btn { min-height: 28px; padding: 0 8px; font-size: 11.5px; }
-.ob-content { padding-top: 8px; }
+.ob-stage { display: grid; }
+.ob-content { grid-area: 1 / 1; min-width: 0; padding-top: 8px; visibility: hidden; }
+.ob-content.is-current { visibility: visible; }
 .ob-content.slide-next { animation: ob-next var(--t-med) ease-out; }
 .ob-content.slide-prev { animation: ob-prev var(--t-med) ease-out; }
 @keyframes ob-next { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }

@@ -1108,7 +1108,7 @@ function markedRowHtml(m, all) {
   <div class="mrow${state.selectedId === m.id ? ' selected' : ''}" data-id="${esc(m.id)}">
     <div class="rank" title="${esc(t('priorityTitle'))}">${m.rank}</div>
     <div>
-      <h3><button type="button" data-action="open">${esc(s.nama_jabatan || t('unknownPosition'))}</button></h3>
+      <h3><button class="card-open" type="button" data-action="open">${esc(s.nama_jabatan || t('unknownPosition'))}</button></h3>
       <div class="card-agency">${icon('building')}<span>${esc(s.instansi || '')}${s.jabatan_kode ? ' · ' + esc(s.jabatan_kode) : ''}</span></div>
       <div class="card-loc">${icon('pin')}<div>${locCrumbs(locParts)}</div></div>
       <ul class="meta">
@@ -1124,7 +1124,6 @@ function markedRowHtml(m, all) {
     <div class="mrow-actions">
       <button class="btn sm" type="button" data-action="up" aria-label="${esc(t('raisePriority'))}" title="${esc(t('raisePriority'))}" ${idx === 0 ? 'disabled' : ''}>${icon('up')}</button>
       <button class="btn sm" type="button" data-action="down" aria-label="${esc(t('lowerPriority'))}" title="${esc(t('lowerPriority'))}" ${idx === all.length - 1 ? 'disabled' : ''}>${icon('arrow-down')}</button>
-      <button class="btn sm" type="button" data-action="open">${esc(t('detailsBtn'))}</button>
       <button class="btn sm" type="button" data-action="unmark" aria-label="${esc(t('removeShortlist'))}" title="${esc(t('removeShortlist'))}">${icon('x')}</button>
     </div>
   </div>`;
@@ -1433,12 +1432,14 @@ function bindUi() {
 
   el('markedList').addEventListener('click', (e) => {
     const row = e.target.closest('.mrow');
-    const action = e.target.closest('[data-action]')?.dataset.action;
-    if (!row || !action) return;
+    if (!row) return;
     const id = row.dataset.id;
+    // Like a card in the Formations tab, a click anywhere on the row opens it; its own controls keep their job.
+    const control = e.target.closest('button, a, textarea, input, label');
+    if (!control || control.matches('.card-open')) return openMarked(id);
+    const action = control.dataset.action; // notes and the compare checkbox have none: they handle themselves
     if (action === 'up') moveMark(id, -1);
     else if (action === 'down') moveMark(id, 1);
-    else if (action === 'open') openMarked(id);
     else if (action === 'unmark') {
       delete state.marks[id];
       normalizeRanks();
@@ -1883,14 +1884,19 @@ function renderOnboarding(focusSel = null, animate = false) {
         <div class="lang-switch ob-lang" role="group" aria-label="${esc(t('langSwitchAria'))}">${langBtn('id')}${langBtn('en')}</div>
         <button class="icon-btn ob-close" type="button" data-ob="close" aria-label="${esc(t('obClose'))}" title="${esc(t('obClose'))}">${icon('x')}</button>
       </div>
-      <div class="ob-content${animate ? (onboard.dir > 0 ? ' slide-next' : ' slide-prev') : ''}">
-        <div class="ob-icon">${icon(s.icon)}</div>
-        <h2 class="ob-title" id="onboardTitle">${esc(s.title)}</h2>
-        <p class="ob-body" id="onboardBody">${esc(s.body)}</p>
-        ${s.visual || ''}
-        <p class="ob-tip${s.warn ? ' warn' : ''}">${icon(s.warn ? 'alert' : 'info')}<span>${esc(s.tip)}</span></p>
-        ${s.note ? `<p class="ob-note">${esc(s.note)}</p>` : ''}
-      </div>
+      <div class="ob-stage">${steps.map((st, i) => {
+    const cur = i === onboard.step;
+    // Every step sits in the same grid cell, so the card is always as tall as the tallest step and the
+    // Back/Next buttons never move; only the current step is visible and readable.
+    return `<div class="ob-content${cur ? ` is-current${animate ? (onboard.dir > 0 ? ' slide-next' : ' slide-prev') : ''}` : ''}"${cur ? '' : ' aria-hidden="true" inert'}>
+        <div class="ob-icon">${icon(st.icon)}</div>
+        <h2 class="ob-title"${cur ? ' id="onboardTitle"' : ''}>${esc(st.title)}</h2>
+        <p class="ob-body"${cur ? ' id="onboardBody"' : ''}>${esc(st.body)}</p>
+        ${st.visual || ''}
+        <p class="ob-tip${st.warn ? ' warn' : ''}">${icon(st.warn ? 'alert' : 'info')}<span>${esc(st.tip)}</span></p>
+        ${st.note ? `<p class="ob-note">${esc(st.note)}</p>` : ''}
+      </div>`;
+  }).join('')}</div>
       <div class="ob-foot">
         ${onboard.step > 0
     ? `<button class="btn ghost" type="button" data-ob="back">${icon('left')}<span>${esc(t('obBack'))}</span></button>`
