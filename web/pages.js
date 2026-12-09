@@ -32,8 +32,8 @@ function agencySlug(name) {
 /** Where the app is served from: "/" locally, "/<repo>/" on a GitHub Pages project site (set in index.html). */
 const APP_BASE = window.SSCASN_BASE || '/';
 
-/** Real-path URLs: /agencies, /agencies/<slug>, /skb, /statistics, /shortlist. */
-const TAB_PATH = { all: '', agencies: 'agencies', skb: 'skb', stats: 'statistics', marked: 'shortlist', compare: 'compare' };
+/** Real-path URLs: / (home), /formations, /agencies, /agencies/<slug>, /skb, /statistics, /shortlist, /compare. */
+const TAB_PATH = { home: '', all: 'formations', agencies: 'agencies', skb: 'skb', stats: 'statistics', marked: 'shortlist', compare: 'compare' };
 function routeHref(tab) {
   return APP_BASE + TAB_PATH[tab];
 }

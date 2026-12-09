@@ -72,8 +72,8 @@ Object.defineProperty(state, 'selectedId', {
 });
 
 /** Views and their URLs live in TAB_PATH (pages.js); /agencies/<slug> is the agency profile. */
-const PAGE_TABS = new Set(['agencies', 'skb', 'compare']);  // single-column pages without filters and detail panel
-const VIEW_ID = { agencies: 'viewAgencies', skb: 'viewSkb', compare: 'viewCompare' };
+const PAGE_TABS = new Set(['home', 'agencies', 'skb', 'compare']);  // single-column pages without filters and detail panel
+const VIEW_ID = { home: 'viewHome', agencies: 'viewAgencies', skb: 'viewSkb', compare: 'viewCompare' };
 
 /* ---------------------------------------------------------------- i18n */
 
@@ -135,6 +135,7 @@ function setLang(lang) {
     renderTabs();
     renderFilterPanel();
     if (state.tab === 'marked') renderMarked();
+    else if (state.tab === 'home') renderHome();
     else if (state.tab === 'agencies') renderAgenciesView();
     else if (state.tab === 'skb') renderSkbPage();
     else if (state.tab === 'compare') renderCompare();
@@ -856,6 +857,7 @@ function renderAll() {
   renderTabs();
   renderFilterPanel();
   if (state.tab === 'all') renderList();
+  else if (state.tab === 'home') renderHome();
   else if (state.tab === 'stats') renderStats();
   else if (state.tab === 'agencies') renderAgenciesView();
   else if (state.tab === 'skb') renderSkbPage();
@@ -877,6 +879,11 @@ function renderTabs() {
     if (on) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   });
+  // The home page has no tab: the CASNKit name in the top bar leads there.
+  document.querySelectorAll('.brand-title[data-home-link]').forEach((a) => {
+    if (state.tab === 'home') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  el('viewHome').hidden = state.tab !== 'home';
   el('viewAll').hidden = state.tab !== 'all';
   el('viewStats').hidden = state.tab !== 'stats';
   el('viewMarked').hidden = state.tab !== 'marked';
@@ -901,6 +908,7 @@ function renderCurrentView() {
   renderCounts();
   renderTabs();
   if (state.tab === 'marked') renderMarked();
+  else if (state.tab === 'home') renderHome();
   else if (state.tab === 'agencies') renderAgenciesView();
   else if (state.tab === 'skb') renderSkbPage();
   else if (state.tab === 'compare') renderCompare();
@@ -911,13 +919,13 @@ function renderCurrentView() {
 
 const PATH_TAB = new Map(Object.entries(TAB_PATH).filter(([, p]) => p).map(([tab, p]) => [p, tab]));
 
-/** `known` is false for a path the app does not have a view for (it then shows the list and fixes the URL). */
+/** `known` is false for a path the app does not have a view for (it then shows the home page and fixes the URL). */
 function parseRoute(pathname) {
   const rel = String(pathname).startsWith(APP_BASE) ? String(pathname).slice(APP_BASE.length) : '';
   const parts = rel.split('/').filter(Boolean).map((p) => {
     try { return decodeURIComponent(p); } catch { return p; }
   });
-  const tab = PATH_TAB.get(parts[0]) || 'all';
+  const tab = PATH_TAB.get(parts[0]) || 'home';
   return { tab, agency: tab === 'agencies' ? parts[1] || null : null, known: !parts.length || PATH_TAB.has(parts[0]) };
 }
 
@@ -1396,8 +1404,10 @@ function bindUi() {
   window.addEventListener('popstate', () => onRoute(true));
   document.addEventListener('click', onLinkClick);
   document.querySelectorAll('.tab').forEach((a) => { a.href = routeHref(a.dataset.tab); });
+  document.querySelectorAll('[data-home-link]').forEach((a) => { a.href = routeHref('home'); });
   bindPages();
   bindCompare();
+  bindHome();
   el('filtersToggle').addEventListener('click', () => {
     const open = el('filters').classList.toggle('open');
     el('filtersToggle').setAttribute('aria-expanded', String(open));
@@ -1516,6 +1526,7 @@ async function loadApplicants() {
   else if (state.tab === 'marked') renderMarked();
   else if (state.tab === 'agencies') renderAgenciesView();
   else if (state.tab === 'compare') renderCompare();
+  else if (state.tab === 'home') renderHome();
   if (state.selectedId) renderDetail();
 }
 
@@ -1921,13 +1932,16 @@ function openOnboarding(step = 0) {
   if (!r.known) history.replaceState(null, '', APP_BASE);
   renderTabs();
   if (state.tab === 'skb') renderSkbPage();
+  else if (state.tab === 'home') renderHome();
   renderDetail();
   loadSkb(); // independent of everything else: renders again whenever it arrives
   await loadMarks();
-  // First visit only, and not for people who already have a shortlist (they know their way around).
-  if (!hasOnboarded() && !Object.keys(state.marks).length) openOnboarding(0);
+  // First visit only, and not for people who already have a shortlist (they know their way around). The home page
+  // is an overview with its own "Quick guide" button, so the guide only pops up for deep links into a view.
+  if (state.tab !== 'home' && !hasOnboarded() && !Object.keys(state.marks).length) openOnboarding(0);
   renderCounts();
   if (state.tab === 'marked') renderMarked();
+  else if (state.tab === 'home') renderHome();
   if (await loadEvents()) {
     loadApplicants(); // independent of the formations: render again whenever it arrives
     await loadFormasi();

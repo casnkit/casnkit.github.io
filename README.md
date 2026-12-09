@@ -16,6 +16,10 @@ Requires Python 3.9+; standard library only, nothing to install.
 
 ## Features
 
+- Home (`/`): the first page you see. A search box that opens the formation list, the key figures of the selected event
+  (formations, openings, agencies, submitted applications), a card per view with live counts, the current selection
+  stage, your top three shortlisted formations, and where the data comes from. The CASNKit logo and name in the top bar
+  lead back here.
 - All recruitment events from the official page (e.g. *Seleksi CASN Nasional 2026*), switchable from the top bar.
 - Filters: free-text search, major (with autocomplete over every major in the data), education level, agency,
   location, formation type, your age (checks the min/max age limit), minimum income, STR requirement.
@@ -38,7 +42,7 @@ Requires Python 3.9+; standard library only, nothing to install.
 - SKB & schedule (`/skb`): how the SKB works, the selection timeline with the current stage highlighted, and the SKB
   components and weights of every agency (searchable, filterable). The formation details show the SKB group that
   applies to that position.
-- Each view has its own URL (`/`, `/agencies`, `/skb`, `/statistics`, `/shortlist`, `/compare`), so the browser Back button and shared links work
+- Each view has its own URL (`/`, `/formations`, `/agencies`, `/skb`, `/statistics`, `/shortlist`, `/compare`), so the browser Back button and shared links work
   (old `#/...` links are redirected). The detail panel is per tab: the Formations tab and the Shortlist tab each keep their
   own open formation, and the ✕ (or Esc) closes it. On phones the views sit in a bottom
   navigation bar.

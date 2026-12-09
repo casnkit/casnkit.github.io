@@ -17,7 +17,7 @@
     // so the base is everything before the first known route segment. Assets are loaded from that base, because a
     // relative URL would break on /agencies/<name>. (No <base> tag: it also changes how #fragment links resolve.)
     (function () {
-      var routes = ['agencies', 'skb', 'statistics', 'shortlist', 'compare'];
+      var routes = ['formations', 'agencies', 'skb', 'statistics', 'shortlist', 'compare'];
       var segs = location.pathname.split('/');
       var at = -1;
       for (var i = 1; i < segs.length && at < 0; i++) if (routes.indexOf(segs[i]) !== -1) at = i;
@@ -82,9 +82,9 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="logo" aria-hidden="true"><svg class="i"><use href="#i-briefcase"/></svg></span>
+      <a class="logo" href="/" data-home-link tabindex="-1" aria-hidden="true"><svg class="i"><use href="#i-briefcase"/></svg></a>
       <div class="brand-text">
-        <div class="brand-title" data-i18n="brandTitle">CASNKit</div>
+        <a class="brand-title" href="/" data-home-link aria-label="CASNKit — Home" data-i18n-aria="homeBrandAria"><span data-i18n="brandTitle">CASNKit</span></a>
         <a class="brand-sub" href="https://sscasn.bkn.go.id/daftar-formasi/" target="_blank" rel="noopener" data-i18n="brandSub">Unofficial · Source: sscasn.bkn.go.id</a>
       </div>
     </div>
@@ -120,7 +120,7 @@
 
   <nav class="tabs" aria-label="Views" data-i18n-aria="viewsAria">
     <div class="tab-group" id="tabGroup">
-      <a class="tab" href="/" data-tab="all">
+      <a class="tab" href="/formations" data-tab="all">
         <svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="tab-text" data-i18n="tabAll">Formations</span> <span class="pill" id="countAll">0</span>
       </a>
       <a class="tab" href="/agencies" data-tab="agencies">
@@ -223,6 +223,7 @@
         <div id="statsBody" class="stats" aria-label="Formation statistics" data-i18n-aria="statsAria"></div>
       </section>
 
+      <section id="viewHome" class="page home" hidden></section>
       <section id="viewAgencies" class="page" hidden></section>
       <section id="viewSkb" class="page" hidden></section>
       <section id="viewCompare" class="page" hidden></section>
@@ -250,7 +251,7 @@
   <!--static-flag-->
   <script>
     // Same-order loading (async = false) from the base found in <head>.
-    ['i18n.js', 'xlsx.js', 'skb-rules.js', 'pages.js', 'compare.js', 'app.js'].forEach(function (file) {
+    ['i18n.js', 'xlsx.js', 'skb-rules.js', 'pages.js', 'compare.js', 'home.js', 'app.js'].forEach(function (file) {
       var s = document.createElement('script');
       s.src = window.SSCASN_BASE + file;
       s.async = false;
