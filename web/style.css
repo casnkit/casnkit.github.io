@@ -463,6 +463,9 @@ select { cursor: pointer; }
 .note-box textarea { min-height: 84px; resize: vertical; }
 .notice { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-soft); color: var(--warn); padding: 9px 12px; border-radius: var(--radius-sm); font-size: 13px; }
 .notice .i { margin-top: 2px; }
+.notice.shared { align-items: center; flex-wrap: wrap; gap: 8px 12px; background: var(--primary-soft); color: var(--primary-ink); border: 1px solid var(--border); }
+.notice.shared .shared-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 260px; min-width: 0; }
+.notice.shared .shared-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ------------------------------------------------------------------ shortlist */
 .marked-group { margin-bottom: 24px; }

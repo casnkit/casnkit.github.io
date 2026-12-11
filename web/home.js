@@ -80,7 +80,7 @@ function homeKpisHtml(fig) {
 
 function homeNavHtml(fig) {
   const marks = Object.keys(state.marks).length;
-  const cmp = state.cmp.ids.length;
+  const cmp = cmpIds().length;
   const stages = homeStages();
   const a = homeApplicants();
   const items = [
@@ -126,7 +126,7 @@ function homeScheduleHtml() {
 
 function homeMineHtml() {
   const marks = sortedMarks();
-  const cmp = state.cmp.ids.length;
+  const cmp = cmpIds().length;
   const top = marks.slice(0, 3);
   const cmpLine = cmp ? `<div class="home-cmp">
       <span class="home-cmp-icon" aria-hidden="true">${icon('compare')}</span>

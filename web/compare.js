@@ -12,9 +12,14 @@ let cmpFocusPending = null;
 
 /* ---------------------------------------------------------------- selection state */
 
-const cmpHas = (id) => state.cmp.ids.includes(id);
-const cmpFull = () => state.cmp.ids.length >= CMP_MAX;
-const cmpRows = () => state.cmp.ids.map((id) => state.byId.get(id)).filter(Boolean);
+/** The visitor's own picks (the tray). They belong to one event: while another one is loaded (a shared link to it)
+ * they stay in storage but are not in play. */
+const cmpIds = () => (state.eventId && state.cmp.eventId && state.cmp.eventId !== state.eventId ? [] : state.cmp.ids);
+/** What the Compare view shows: the shared link's formations, or the visitor's own picks. */
+const cmpViewIds = () => (state.cmpShared ? state.cmpShared.ids : cmpIds());
+const cmpHas = (id) => cmpIds().includes(id);
+const cmpFull = () => cmpIds().length >= CMP_MAX;
+const cmpRows = (ids = cmpIds()) => ids.map((id) => state.byId.get(id)).filter(Boolean);
 const cmpName = (r) => r.nama_jabatan || t('unknownPosition');
 
 function loadCompare() {
@@ -32,6 +37,7 @@ function saveCompare() {
 
 /** After an event has loaded: the comparison only keeps formations of that event that still exist. */
 function pruneCompare() {
+  if (state.cmpShared) return; // opening a shared link never touches the visitor's own picks
   const otherEvent = Boolean(state.cmp.eventId) && state.cmp.eventId !== state.eventId;
   const dropped = otherEvent && state.cmp.ids.length > 0;
   if (otherEvent) state.cmp.ids = [];
@@ -47,6 +53,7 @@ function toggleCompare(id, force) {
   const want = force ?? !cmpHas(id);
   if (want === cmpHas(id)) return want;
   if (want) {
+    if (state.cmp.eventId && state.cmp.eventId !== state.eventId) state.cmp.ids = []; // picks left from another event
     if (cmpFull()) { toast(t('cmpLimitToast', CMP_MAX)); return false; }
     state.cmp.ids.push(id);
     state.cmp.eventId = state.eventId;
@@ -59,7 +66,7 @@ function toggleCompare(id, force) {
 }
 
 function clearCompare() {
-  if (!state.cmp.ids.length) return;
+  if (!cmpIds().length) return;
   state.cmp.ids = [];
   saveCompare();
   syncCompareUi(true);
@@ -85,7 +92,7 @@ function cmpDetailBtnHtml(id) {
 
 /** Update every compare control in place (so focus and scroll positions survive), then the tray and the tab. */
 function syncCompareUi(announce = false) {
-  const n = state.cmp.ids.length;
+  const n = cmpIds().length;
   const full = cmpFull();
   el('countCompare').textContent = nf.format(n);
   document.querySelectorAll('input[data-cmp-id]').forEach((cb) => {
@@ -274,15 +281,21 @@ function renderCompare() {
   const focusKey = cmpFocusPending || (box.contains(document.activeElement) ? document.activeElement.dataset?.cmpFocus : null);
   cmpFocusPending = null;
 
-  const rows = cmpRows();
+  const shared = state.cmpShared;
+  const viewIds = cmpViewIds();
+  const rows = cmpRows(viewIds);
   const n = rows.length;
+  const waiting = state.loading || !state.rows.length;
   const lead = `<p class="cmp-lead">${esc(t('cmpLead', CMP_MAX))}</p>`;
   const title = (extra = '') => `<div class="page-head cmp-top"><div class="cmp-top-main"><h1 tabindex="-1">${esc(t('cmpPageTitle'))}</h1>${extra}</div>`;
 
   if (!n) {
-    box.innerHTML = `${title()}</div>${lead}` + (state.loading || !state.rows.length
+    box.innerHTML = `${title()}</div>${lead}` + (waiting
       ? `<div class="load-note">${esc(t('loading'))}</div>`
-      : emptyHtml('compare', esc(t('cmpEmptyTitle')), esc(t('cmpEmptyBody', CMP_MAX)),
+      : shared
+        ? emptyHtml('compare', esc(t('cmpSharedGoneTitle')), esc(t('cmpSharedGoneBody')),
+          `<br><a class="btn primary" href="${routeHref('compare')}">${esc(t('cmpSharedMine'))}</a>`)
+        : emptyHtml('compare', esc(t('cmpEmptyTitle')), esc(t('cmpEmptyBody', CMP_MAX)),
         `<br><a class="btn primary" href="${routeHref('all')}">${esc(t('cmpBrowse'))}</a>`));
     return cmpRestore(box, null, focusKey);
   }
@@ -306,11 +319,17 @@ function renderCompare() {
       <div class="cmp-toolbar-actions">
         <label class="cmp-toggle cmp-switch${state.cmp.diffOnly ? ' is-on' : ''}"><input type="checkbox" class="cmp-input" data-cmp-diff data-cmp-focus="diff"${state.cmp.diffOnly ? ' checked' : ''}${n < 2 ? ' disabled' : ''}>
           <span class="cmp-check" aria-hidden="true">${icon('check')}</span><span class="cmp-toggle-text">${esc(t('cmpDiffOnly'))}</span></label>
-        ${n < CMP_MAX ? `<a class="btn sm" href="${routeHref('all')}">${esc(t('cmpAddMore'))}</a>` : ''}
-        <button class="btn sm" type="button" data-cmp="clear" data-cmp-focus="clear">${esc(t('cmpClear'))}</button>
+        ${n < CMP_MAX && !shared ? `<a class="btn sm" href="${routeHref('all')}">${esc(t('cmpAddMore'))}</a>` : ''}
+        <button class="btn sm" type="button" data-cmp="copylink" data-cmp-focus="copylink">${icon('link')}${esc(t('copyLink'))}</button>
+        ${shared ? '' : `<button class="btn sm" type="button" data-cmp="clear" data-cmp-focus="clear">${esc(t('cmpClear'))}</button>`}
       </div>
     </div>${lead}`;
+  const missing = waiting ? 0 : viewIds.length - n;
   const notes = [
+    shared ? `<div class="notice shared">${icon('link')}<div class="shared-text"><strong>${esc(t('cmpSharedTitle'))}</strong><span>${esc(t('cmpSharedBody'))}</span></div>
+      <div class="shared-actions"><button class="btn sm primary" type="button" data-cmp="save-shared">${esc(t('cmpSharedSave'))}</button>
+      <a class="btn sm" href="${routeHref('compare')}">${esc(t('cmpSharedMine'))}</a></div></div>` : '',
+    missing > 0 ? `<div class="notice">${icon('info')}<span>${esc(t('cmpSharedMissing', missing))}</span></div>` : '',
     n < 2 ? `<div class="notice">${icon('info')}<span>${esc(t('cmpOneNote'))}</span></div>` : '',
     state.cmp.diffOnly && n >= 2 && !body ? `<div class="notice">${icon('info')}<span>${esc(t('cmpAllSame'))}</span></div>` : '',
     state.cmp.diffOnly && hidden ? `<p class="panel-meta cmp-hidden-note">${esc(t('cmpDiffHidden', hidden))}</p>` : '',
@@ -347,6 +366,23 @@ function cmpRestore(box, keep, focusKey) {
   if (!focusKey) return;
   const target = [...box.querySelectorAll('[data-cmp-focus]')].find((n) => n.dataset.cmpFocus === focusKey) || box.querySelector('h1');
   target?.focus({ preventScroll: true });
+}
+
+/** "Save to my comparison" on a shared link: the shared formations become the visitor's own picks. */
+function saveSharedCompare() {
+  const rows = cmpRows(state.cmpShared?.ids || []);
+  if (!rows.length) return;
+  const ids = rows.map((r) => r.id);
+  const own = cmpIds();
+  const same = own.length === ids.length && ids.every((id) => own.includes(id));
+  if (own.length && !same && !window.confirm(t('cmpSharedReplaceConfirm'))) return;
+  state.cmp.ids = ids;
+  state.cmp.eventId = state.eventId;
+  saveCompare();
+  state.cmpShared = null;
+  syncCompareUi();
+  toast(t('cmpSharedSaved', ids.length));
+  go(routeHref('compare'));
 }
 
 /* ---------------------------------------------------------------- events */
@@ -387,17 +423,24 @@ function bindCompare() {
       if (act === 'mark') toggleMark(id);
       else if (act === 'open') { go(routeHref('all')); selectFormation(id); }
       else if (act === 'remove') {
-        const ids = state.cmp.ids;
+        const ids = cmpViewIds();
         const left = ids.filter((x) => x !== id);
         const next = left[Math.min(ids.indexOf(id), left.length - 1)];
         cmpFocusPending = next ? `remove:${next}` : 'clear';
-        toggleCompare(id, false);
+        if (state.cmpShared) {
+          // Editing a shared comparison only changes this view (and its link), never the visitor's own picks.
+          state.cmpShared = left.length ? { ...state.cmpShared, ids: left } : null;
+          syncUrl();
+          renderCompare();
+        } else toggleCompare(id, false);
       }
       return;
     }
     const btn = e.target.closest('[data-cmp]');
     if (!btn) return;
     if (btn.dataset.cmp === 'clear') { cmpFocusPending = 'heading'; clearCompare(); }
+    else if (btn.dataset.cmp === 'copylink') copyLink(compareShareHref(state.eventId, cmpRows(cmpViewIds()).map((r) => r.id)));
+    else if (btn.dataset.cmp === 'save-shared') saveSharedCompare();
     else if (btn.dataset.cmp === 'expand') {
       const row = btn.dataset.row;
       state.cmp.expand[row] = !state.cmp.expand[row];

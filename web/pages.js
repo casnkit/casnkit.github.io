@@ -32,7 +32,8 @@ function agencySlug(name) {
 /** Where the app is served from: "/" locally, "/<repo>/" on a GitHub Pages project site (set in index.html). */
 const APP_BASE = window.SSCASN_BASE || '/';
 
-/** Real-path URLs: / (home), /formations, /agencies, /agencies/<slug>, /skb, /statistics, /shortlist, /compare. */
+/** Real-path URLs: / (home), /formations, /formations/<event>/<id>, /agencies, /agencies/<slug>, /skb, /statistics,
+ * /shortlist, /compare, /compare?event=<event>&ids=a,b,c. */
 const TAB_PATH = { home: '', all: 'formations', agencies: 'agencies', skb: 'skb', stats: 'statistics', marked: 'shortlist', compare: 'compare' };
 function routeHref(tab) {
   return APP_BASE + TAB_PATH[tab];
@@ -40,6 +41,16 @@ function routeHref(tab) {
 
 function agencyHref(name) {
   return `${APP_BASE}agencies/${encodeURIComponent(agencySlug(name))}`;
+}
+
+/** One formation: /formations/<event>/<id>. The event is part of the link because the app loads one event at a time. */
+function formationHref(eventId, id) {
+  return `${APP_BASE}formations/${encodeURIComponent(eventId)}/${encodeURIComponent(id)}`;
+}
+
+/** A shareable comparison: /compare?event=<event>&ids=a,b,c (the commas stay readable; each id is encoded). */
+function compareShareHref(eventId, ids) {
+  return `${APP_BASE}compare?event=${encodeURIComponent(eventId)}&ids=${ids.map(encodeURIComponent).join(',')}`;
 }
 
 /** Also accepts the SKB source's short id (e.g. "bps") while that data is loaded. */

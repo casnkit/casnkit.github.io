@@ -32,6 +32,8 @@ Requires Python 3.9+; standard library only, nothing to install.
   (the ones every formation accepts are highlighted), agency competition, SKB weights, job description and required
   documents. The best openings / income / competition are flagged, "Differences only" hides identical rows, and the table
   scrolls sideways with the attribute names and formation headers kept in view. The picks are kept in the browser per event.
+  **Copy link** gives a shareable comparison (`/compare?event=<event>&ids=a,b,c`). Whoever opens it sees exactly that comparison
+  and can save it as their own; their own picks are never overwritten by a link.
 - Statistics tab: totals, top positions and majors, per-agency table and income extremes, all computed from the loaded
   formations and following the active filters. For the national selection it also shows applicants / submissions per
   agency (with a total row that follows the filters) and a rough competition ratio (submitted ÷ the agency's total openings), and adds a small badge to shortlisted
@@ -43,7 +45,10 @@ Requires Python 3.9+; standard library only, nothing to install.
   components and weights of every agency (searchable, filterable). The formation details show the SKB group that
   applies to that position.
 - Each view has its own URL (`/`, `/formations`, `/agencies`, `/skb`, `/statistics`, `/shortlist`, `/compare`), so the browser Back button and shared links work
-  (old `#/...` links are redirected). The detail panel is per tab: the Formations tab and the Shortlist tab each keep their
+  (old `#/...` links are redirected). Every formation has its own link too: opening one in the Formations tab puts
+  `/formations/<event>/<id>` in the address bar, and **Copy link** in the detail panel copies it. A link to a formation that BKN has
+  since removed falls back to the plain list with a notice.
+  The detail panel is per tab: the Formations tab and the Shortlist tab each keep their
   own open formation, and the ✕ (or Esc) closes it. On phones the views sit in a bottom
   navigation bar.
 - Bilingual UI: switch between Bahasa Indonesia (default) and English from the top bar (also applies to XLSX export).

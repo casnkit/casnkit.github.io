@@ -65,6 +65,7 @@ const state = {
   skbQuery: '',
   skbFilter: 'all',
   cmp: { ids: [], eventId: null, diffOnly: false, expand: {} },  // formations picked for /compare (see compare.js)
+  cmpShared: null,            // { eventId, ids } while /compare?ids=... (a shared link) is open; state.cmp stays the visitor's own
 };
 
 /**
@@ -526,6 +527,9 @@ async function loadEvents(refresh = false) {
     el('list').innerHTML = emptyHtml('alert', t('failedEventsTitle'), esc(e.message));
     return false;
   }
+  // A shared link names its event: it wins over the remembered one.
+  const linked = parseRoute(location.pathname, location.search).eventId;
+  if (linked && state.events.some((ev) => ev.event_id === linked)) state.eventId = linked;
   if (!state.events.some((ev) => ev.event_id === state.eventId)) {
     const national = state.events.find((ev) => /casn nasional/i.test(ev.nama_event));
     state.eventId = (national || state.events[0]).event_id;
@@ -572,6 +576,7 @@ async function loadFormations(refresh = false) {
   pruneFilters();
   pruneCompare();
   applyFilters(false);
+  applyRouteSelection();
   renderAll();
 }
 
@@ -878,7 +883,7 @@ function renderAll() {
 function renderCounts() {
   el('countAll').textContent = nf.format(state.rows.length);
   el('countMarked').textContent = nf.format(Object.keys(state.marks).length);
-  el('countCompare').textContent = nf.format(state.cmp.ids.length);
+  el('countCompare').textContent = nf.format(cmpIds().length);
 }
 
 function renderTabs() {
@@ -928,20 +933,91 @@ function renderCurrentView() {
 
 const PATH_TAB = new Map(Object.entries(TAB_PATH).filter(([, p]) => p).map(([tab, p]) => [p, tab]));
 
-/** `known` is false for a path the app does not have a view for (it then shows the home page and fixes the URL). */
-function parseRoute(pathname) {
+const SHARE_ID_RE = /^[0-9A-Za-z_-]{1,64}$/;
+
+/**
+ * `known` is false for a path the app does not have a view for (it then shows the home page and fixes the URL).
+ * Besides the tab it carries what a shared link points at:
+ *  - /formations/<event>/<id>        -> eventId + formationId
+ *  - /compare?event=<event>&ids=a,b  -> eventId + shared { eventId, ids } (a comparison that is not the visitor's own)
+ */
+function parseRoute(pathname, search = '') {
   const rel = String(pathname).startsWith(APP_BASE) ? String(pathname).slice(APP_BASE.length) : '';
   const parts = rel.split('/').filter(Boolean).map((p) => {
     try { return decodeURIComponent(p); } catch { return p; }
   });
   const tab = PATH_TAB.get(parts[0]) || 'home';
-  return { tab, agency: tab === 'agencies' ? parts[1] || null : null, known: !parts.length || PATH_TAB.has(parts[0]) };
+  const route = {
+    tab, agency: tab === 'agencies' ? parts[1] || null : null, known: !parts.length || PATH_TAB.has(parts[0]),
+    eventId: null, formationId: null, shared: null,
+  };
+  if (tab === 'all' && parts[1] && parts[2] && SHARE_ID_RE.test(parts[1]) && SHARE_ID_RE.test(parts[2])) {
+    route.eventId = parts[1];
+    route.formationId = parts[2];
+  } else if (tab === 'compare') {
+    const q = new URLSearchParams(search);
+    const ids = [...new Set((q.get('ids') || '').split(',').filter((x) => SHARE_ID_RE.test(x)))].slice(0, CMP_MAX);
+    const eventId = SHARE_ID_RE.test(q.get('event') || '') ? q.get('event') : null;
+    if (ids.length) {
+      route.eventId = eventId;
+      route.shared = { eventId, ids };
+    }
+  }
+  return route;
 }
 
 /** Navigate inside the app; renders right away (pushState does not fire popstate). */
 function go(href) {
-  if (location.pathname !== href) history.pushState(null, '', href);
+  if (location.pathname + location.search !== href) history.pushState(null, '', href);
   onRoute(true);
+}
+
+/**
+ * Keep the address bar in step with what is open, without adding history entries: the open formation of the
+ * Formations tab, or the (edited) shared comparison. Does nothing while the data loads, so a link that is still
+ * being resolved is never overwritten.
+ */
+function syncUrl() {
+  if (state.loading || !state.rows.length) return;
+  let want;
+  if (state.tab === 'all') {
+    const id = state.selected.all;
+    want = id && state.byId.has(id) ? formationHref(state.eventId, id) : routeHref('all');
+  } else if (state.tab === 'compare') {
+    want = state.cmpShared?.ids.length ? compareShareHref(state.cmpShared.eventId || state.eventId, state.cmpShared.ids) : routeHref('compare');
+  } else {
+    return;
+  }
+  if (location.pathname + location.search !== want) history.replaceState(null, '', want);
+}
+
+/** Copy the absolute form of an in-app link to the clipboard. */
+async function copyLink(href) {
+  try {
+    await navigator.clipboard.writeText(new URL(href, location.href).href);
+    toast(t('toastLinkCopied'));
+  } catch { toast(t('toastClipboardUnavailable')); }
+}
+
+/** Whether the route points at an event other than the loaded one, and that event exists. */
+function routeWantsOtherEvent(r) {
+  return Boolean(r.eventId) && r.eventId !== state.eventId && state.events.some((ev) => ev.event_id === r.eventId);
+}
+
+/**
+ * Once the formations of the right event are loaded: open the formation the link points at. A formation that is
+ * no longer in the BKN data (the data is refreshed daily) falls back to the plain list with a notice.
+ */
+function applyRouteSelection() {
+  if (state.loading || !state.rows.length) return;
+  const r = parseRoute(location.pathname, location.search);
+  if (r.tab !== 'all' || !r.formationId) return;
+  if (r.eventId === state.eventId && state.byId.has(r.formationId)) {
+    if (state.selected.all !== r.formationId) selectFormation(r.formationId);
+    return;
+  }
+  history.replaceState(null, '', routeHref('all'));
+  toast(t('toastLinkNotInData'), 5000);
 }
 
 /** Links from the old hash routes (#/instansi, #/statistik, #/ditandai) still work: rewrite them once. */
@@ -958,16 +1034,28 @@ function onLinkClick(e) {
   const a = e.target.closest('a[href]');
   if (!a || a.target || a.hasAttribute('download') || a.getAttribute('href').startsWith('#')) return;
   const url = new URL(a.href, location.href);
-  if (url.origin !== location.origin || !url.pathname.startsWith(APP_BASE) || !parseRoute(url.pathname).known) return;
+  if (url.origin !== location.origin || !url.pathname.startsWith(APP_BASE) || !parseRoute(url.pathname, url.search).known) return;
   e.preventDefault();
-  go(url.pathname);
+  go(url.pathname + url.search);
 }
 
 function onRoute(userNav = false) {
-  const r = parseRoute(location.pathname);
+  const r = parseRoute(location.pathname, location.search);
   const changed = r.tab !== state.tab || r.agency !== state.route.agency;
   state.tab = r.tab;
   state.route.agency = r.agency;
+  state.cmpShared = r.shared; // a comparison from a link never touches the visitor's own one (state.cmp)
+  if (routeWantsOtherEvent(r)) {
+    // The link belongs to another selection: load it; loadFormations opens the formation when the data is there.
+    state.eventId = r.eventId;
+    state.selected.all = state.selected.marked = null;
+    el('eventSelect').value = r.eventId;
+    eventPicker.sync();
+    loadFormations();
+  } else {
+    applyRouteSelection();
+    syncUrl(); // e.g. back on /formations with a formation still open: the address shows it again
+  }
   savePrefs();
   if (changed) hideDrawer(); // on narrow screens the drawer belongs to the view it was opened in
   renderCurrentView();
@@ -1163,6 +1251,7 @@ function renderDetail() {
           ${icon('star')}${esc(mark ? t('inShortlistRemove') : t('addShortlist'))}</button>
         ${cmpDetailBtnHtml(r.id)}
         <button class="btn" type="button" data-action="copy">${icon('copy')}${esc(t('copySummary'))}</button>
+        <button class="btn" type="button" data-action="copylink" title="${esc(t('copyLinkTitle'))}">${icon('link')}${esc(t('copyLink'))}</button>
       </div>
     </div>
     <div class="detail-body">
@@ -1215,6 +1304,7 @@ function selectFormation(id) {
     box.classList.add('open');
     el('backdrop').hidden = false;
   }
+  syncUrl();
 }
 
 /** Hide the narrow-screen drawer without forgetting what is open. */
@@ -1228,6 +1318,7 @@ function closeDetail() {
   state.selectedId = null;
   document.querySelectorAll('.card.selected, .mrow.selected').forEach((n) => n.classList.remove('selected'));
   renderDetail();
+  syncUrl();
 }
 
 async function openMarked(id) {
@@ -1387,8 +1478,11 @@ function bindUi() {
   el('eventSelect').addEventListener('change', (e) => {
     state.eventId = e.target.value;
     state.selected.all = state.selected.marked = null;
+    state.cmpShared = null; // the shared comparison belongs to the event it came from
     eventPicker.sync();
     savePrefs();
+    // Drop a stale /formations/<event>/<id> or /compare?... from the address (syncUrl waits for loaded data).
+    if (state.tab === 'all' || state.tab === 'compare') history.replaceState(null, '', routeHref(state.tab));
     loadFormations();
   });
   pickers.forEach((p) => p.bind());
@@ -1470,7 +1564,7 @@ function bindUi() {
         await navigator.clipboard.writeText(summaryText(state.byId.get(state.selectedId)));
         toast(t('toastSummaryCopied'));
       } catch { toast(t('toastClipboardUnavailable')); }
-    }
+    } else if (action === 'copylink') copyLink(formationHref(state.eventId, state.selectedId));
   });
   el('detail').addEventListener('input', (e) => {
     if (e.target.dataset.action !== 'note') return;
@@ -1945,9 +2039,10 @@ function openOnboarding(step = 0) {
   syncThemeButton();
   syncStaticInputs();
   migrateLegacyHash();
-  const r = parseRoute(location.pathname);
+  const r = parseRoute(location.pathname, location.search);
   state.tab = r.tab;
   state.route.agency = r.agency;
+  state.cmpShared = r.shared;
   if (!r.known) history.replaceState(null, '', APP_BASE);
   renderTabs();
   if (state.tab === 'skb') renderSkbPage();
