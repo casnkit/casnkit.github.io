@@ -1,129 +1,129 @@
 {
- "as_of": "2026-12-14T14:30:00+07:00",
+ "as_of": "2026-12-15T15:00:00+07:00",
  "totals": {
-  "applicants": 1478338,
-  "submit": 736506
+  "applicants": 1653481,
+  "submit": 861931
  },
  "rows": [
   {
    "instansi": "Kementerian Kehutanan",
-   "applicants": 234001,
-   "submit": 123684
+   "applicants": 258903,
+   "submit": 141670
   },
   {
    "instansi": "Kementerian Imigrasi dan Pemasyarakatan",
-   "applicants": 196070,
-   "submit": 102614
+   "applicants": 218606,
+   "submit": 118994
   },
   {
    "instansi": "Kementerian Hukum",
-   "applicants": 141086,
-   "submit": 80202
+   "applicants": 155774,
+   "submit": 91522
   },
   {
    "instansi": "Badan Pusat Statistik",
-   "applicants": 121824,
-   "submit": 63441
+   "applicants": 141033,
+   "submit": 77351
   },
   {
    "instansi": "Kementerian Hak Asasi Manusia",
-   "applicants": 109066,
-   "submit": 62215
+   "applicants": 118535,
+   "submit": 69431
   },
   {
    "instansi": "Kementerian Pertanian",
-   "applicants": 84075,
-   "submit": 43888
+   "applicants": 94978,
+   "submit": 51910
   },
   {
    "instansi": "Kementerian Pendidikan Dasar dan Menengah",
-   "applicants": 66520,
-   "submit": 25791
+   "applicants": 76019,
+   "submit": 32109
   },
   {
    "instansi": "Badan Pengawasan Keuangan dan Pembangunan",
-   "applicants": 62884,
-   "submit": 33916
+   "applicants": 69341,
+   "submit": 38765
   },
   {
    "instansi": "Mahkamah Agung RI",
-   "applicants": 61917,
-   "submit": 18793
+   "applicants": 68227,
+   "submit": 23147
   },
   {
    "instansi": "Badan Gizi Nasional",
-   "applicants": 56712,
-   "submit": 24853
-  },
-  {
-   "instansi": "Kementerian Koperasi",
-   "applicants": 47774,
-   "submit": 26338
+   "applicants": 64026,
+   "submit": 29634
   },
   {
    "instansi": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi",
-   "applicants": 46275,
-   "submit": 18411
+   "applicants": 58245,
+   "submit": 25509
+  },
+  {
+   "instansi": "Kementerian Koperasi",
+   "applicants": 52197,
+   "submit": 29557
   },
   {
    "instansi": "Kementerian Kelautan dan Perikanan",
-   "applicants": 42248,
-   "submit": 22189
+   "applicants": 47570,
+   "submit": 26134
   },
   {
    "instansi": "Badan Pemeriksa Keuangan",
-   "applicants": 41366,
-   "submit": 18761
+   "applicants": 44648,
+   "submit": 21372
   },
   {
    "instansi": "Kementerian Kesehatan",
-   "applicants": 36228,
-   "submit": 17509
+   "applicants": 40899,
+   "submit": 20907
   },
   {
    "instansi": "Kementerian Keuangan",
-   "applicants": 33126,
-   "submit": 17106
+   "applicants": 37242,
+   "submit": 20076
   },
   {
    "instansi": "Kementerian Agama",
-   "applicants": 26174,
-   "submit": 14466
+   "applicants": 29500,
+   "submit": 16976
   },
   {
    "instansi": "Badan Siber dan Sandi Negara",
-   "applicants": 20811,
-   "submit": 4143
+   "applicants": 21386,
+   "submit": 4590
   },
   {
    "instansi": "Kementerian Kependudukan Dan Pembangunan Keluarga/Badan Kependudukan Dan Keluarga Berencana Nasional",
-   "applicants": 16963,
-   "submit": 7496
+   "applicants": 19719,
+   "submit": 9388
   },
   {
    "instansi": "Kepolisian Negara",
-   "applicants": 14545,
-   "submit": 5380
+   "applicants": 15692,
+   "submit": 6237
   },
   {
    "instansi": "Kejaksaan Republik Indonesia",
-   "applicants": 7366,
-   "submit": 2254
+   "applicants": 8435,
+   "submit": 2917
   },
   {
    "instansi": "Kementerian Luar Negeri",
-   "applicants": 5681,
-   "submit": 1937
+   "applicants": 6436,
+   "submit": 2395
   },
   {
    "instansi": "Badan Intelijen Negara",
-   "applicants": 5626,
-   "submit": 1119
+   "applicants": 6070,
+   "submit": 1340
   }
  ],
  "no_data": [
   "Kementerian Pemuda dan Olahraga"
  ],
- "source_url": "https://www.instagram.com/p/Dg7FH9lk6n8/",
+ "source_url": "https://www.instagram.com/p/Dg9rJN4k8pg/",
  "source_label": "Instagram BKN (@bkngoidofficial)"
 }
