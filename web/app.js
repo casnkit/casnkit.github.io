@@ -1140,6 +1140,7 @@ function cardHtml(r) {
     <div class="badges">
       ${typeBadge(r.jenis_formasi)}
       ${String(r.is_butuh_str) === '1' ? `<span class="badge">${icon('shield')}${esc(t('strRequired'))}</span>` : ''}
+      ${compBadge(r.instansi, state.eventId)}
       ${mark?.note ? `<span class="badge note" title="${esc(mark.note)}">${esc(t('hasNote'))}</span>` : ''}
       ${cmpToggleHtml(r.id, r.nama_jabatan)}
     </div>
@@ -1660,10 +1661,9 @@ async function loadApplicants() {
   }
   if (el('onboardDialog')?.open) renderOnboarding(); // the ratio card shows the recap date
   if (!state.rows.length) return;
-  if (state.sort.startsWith('comp')) { // competition sort depends on the applicant numbers that just arrived
-    applyFilters(false);
-    if (state.tab === 'all') renderList();
-  }
+  // The cards' competition badge and the competition sort both depend on the applicant numbers that just arrived.
+  if (state.sort.startsWith('comp')) applyFilters(false);
+  if (state.tab === 'all') renderList();
   if (state.tab === 'stats') renderStats();
   else if (state.tab === 'marked') renderMarked();
   else if (state.tab === 'agencies') renderAgenciesView();
