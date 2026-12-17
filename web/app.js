@@ -275,7 +275,8 @@ function loadPrefs() {
       else if (typeof saved[k] === 'string') base[k] = saved[k];
     }
     state.filters = base;
-    state.sort = p.sort || 'default';
+    // `salary` was the single "highest income" sort before it was split into minimum and maximum.
+    state.sort = (p.sort === 'salary' ? 'salaryMax' : p.sort) || 'default';
     state.tab = Object.hasOwn(TAB_PATH, p.tab) ? p.tab : 'all';
     state.eventId = p.eventId || null;
   } catch { /* ignore broken prefs */ }
@@ -654,6 +655,40 @@ function baseTester() {
 }
 
 /**
+ * Comparator for a sort key such as `quota` or `salaryMax-asc` (no suffix = descending for numbers, A–Z for text;
+ * `-asc` / `-desc` flips it). Rows without a value (no income data, no applicant numbers) always sort last.
+ */
+function sortComparator(sort) {
+  const [key, dirSuffix] = String(sort).split('-');
+  const num = (get, defaultDir) => {
+    const dir = (dirSuffix || defaultDir) === 'asc' ? 1 : -1;
+    return (a, b) => {
+      const x = get(a);
+      const y = get(b);
+      if (x == null || y == null) return (x == null) - (y == null) || a._i - b._i;
+      return dir * (x - y) || a._i - b._i;
+    };
+  };
+  const text = (get, tie) => {
+    const dir = dirSuffix === 'desc' ? -1 : 1;
+    return (a, b) => dir * collator.compare(get(a), get(b)) || collator.compare(tie(a), tie(b));
+  };
+  switch (key) {
+    case 'quota': return num((r) => r.jumlah || 0, 'desc');
+    case 'salaryMin': return num((r) => r.penghasilan_min || r.penghasilan_max || null, 'desc');
+    case 'salaryMax': return num((r) => r.penghasilan_max || r.penghasilan_min || null, 'desc');
+    case 'comp': { // applicants per opening is per agency, so compute it once per agency rather than per comparison
+      const ratios = new Map();
+      for (const agency of state.agencyQuota.keys()) ratios.set(agency, applicantsFor(agency)?.ratio ?? null);
+      return num((r) => ratios.get(r.instansi) ?? null, 'desc');
+    }
+    case 'name': return text((r) => r.nama_jabatan, (r) => r.lokasi_formasi);
+    case 'agency': return text((r) => r.instansi, (r) => r.nama_jabatan);
+    default: return null;
+  }
+}
+
+/**
  * One pass over all rows. A row counts toward a facet's option list when it passes every OTHER filter
  * (so you can still pick more values inside a facet), and toward the results when it passes all of them.
  */
@@ -684,12 +719,7 @@ function applyFilters(resetPage = true) {
   }
   FACETS.forEach((f, i) => { state.facetCounts[f.key] = counts[i]; });
 
-  const cmp = {
-    quota: (a, b) => (b.jumlah || 0) - (a.jumlah || 0) || a._i - b._i,
-    salary: (a, b) => (b.penghasilan_max || b.penghasilan_min || 0) - (a.penghasilan_max || a.penghasilan_min || 0) || a._i - b._i,
-    name: (a, b) => collator.compare(a.nama_jabatan, b.nama_jabatan) || collator.compare(a.lokasi_formasi, b.lokasi_formasi),
-    agency: (a, b) => collator.compare(a.instansi, b.instansi) || collator.compare(a.nama_jabatan, b.nama_jabatan),
-  }[state.sort];
+  const cmp = sortComparator(state.sort);
   state.filtered = cmp ? out.sort(cmp) : out;
 
   const pages = Math.max(1, Math.ceil(out.length / PER_PAGE));
@@ -1630,6 +1660,10 @@ async function loadApplicants() {
   }
   if (el('onboardDialog')?.open) renderOnboarding(); // the ratio card shows the recap date
   if (!state.rows.length) return;
+  if (state.sort.startsWith('comp')) { // competition sort depends on the applicant numbers that just arrived
+    applyFilters(false);
+    if (state.tab === 'all') renderList();
+  }
   if (state.tab === 'stats') renderStats();
   else if (state.tab === 'marked') renderMarked();
   else if (state.tab === 'agencies') renderAgenciesView();
