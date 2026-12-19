@@ -1,129 +1,129 @@
 {
- "as_of": "2026-12-17T08:00:00+07:00",
+ "as_of": "2026-12-19T12:30:00+07:00",
  "totals": {
-  "applicants": 1967538,
-  "submit": 1121008
+  "applicants": 2521247,
+  "submit": 1691797
  },
  "rows": [
   {
    "instansi": "Kementerian Kehutanan",
-   "applicants": 306991,
-   "submit": 180039
+   "applicants": 394015,
+   "submit": 264523
   },
   {
    "instansi": "Kementerian Imigrasi dan Pemasyarakatan",
-   "applicants": 259588,
-   "submit": 151922
-  },
-  {
-   "instansi": "Kementerian Hukum",
-   "applicants": 182335,
-   "submit": 114332
+   "applicants": 329504,
+   "submit": 221529
   },
   {
    "instansi": "Badan Pusat Statistik",
-   "applicants": 174023,
-   "submit": 105358
+   "applicants": 231666,
+   "submit": 165962
+  },
+  {
+   "instansi": "Kementerian Hukum",
+   "applicants": 231293,
+   "submit": 163699
   },
   {
    "instansi": "Kementerian Hak Asasi Manusia",
-   "applicants": 135432,
-   "submit": 83930
+   "applicants": 166232,
+   "submit": 115044
   },
   {
    "instansi": "Kementerian Pertanian",
-   "applicants": 115583,
-   "submit": 68979
+   "applicants": 152017,
+   "submit": 106164
   },
   {
    "instansi": "Kementerian Pendidikan Dasar dan Menengah",
-   "applicants": 91762,
-   "submit": 44622
-  },
-  {
-   "instansi": "Badan Pengawasan Keuangan dan Pembangunan",
-   "applicants": 81315,
-   "submit": 48897
-  },
-  {
-   "instansi": "Mahkamah Agung RI",
-   "applicants": 78826,
-   "submit": 32145
+   "applicants": 118945,
+   "submit": 73090
   },
   {
    "instansi": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi",
-   "applicants": 78294,
-   "submit": 40852
+   "applicants": 112074,
+   "submit": 76250
+  },
+  {
+   "instansi": "Badan Pengawasan Keuangan dan Pembangunan",
+   "applicants": 103308,
+   "submit": 71349
   },
   {
    "instansi": "Badan Gizi Nasional",
-   "applicants": 77209,
-   "submit": 39976
+   "applicants": 101889,
+   "submit": 63719
+  },
+  {
+   "instansi": "Mahkamah Agung RI",
+   "applicants": 95058,
+   "submit": 53948
   },
   {
    "instansi": "Kementerian Koperasi",
-   "applicants": 60536,
-   "submit": 36636
+   "applicants": 76692,
+   "submit": 52714
   },
   {
    "instansi": "Kementerian Kelautan dan Perikanan",
-   "applicants": 57396,
-   "submit": 34260
-  },
-  {
-   "instansi": "Badan Pemeriksa Keuangan",
-   "applicants": 50203,
-   "submit": 26405
+   "applicants": 75920,
+   "submit": 53150
   },
   {
    "instansi": "Kementerian Kesehatan",
-   "applicants": 49290,
-   "submit": 28023
+   "applicants": 63070,
+   "submit": 42907
+  },
+  {
+   "instansi": "Badan Pemeriksa Keuangan",
+   "applicants": 60530,
+   "submit": 37613
   },
   {
    "instansi": "Kementerian Keuangan",
-   "applicants": 44535,
-   "submit": 26137
+   "applicants": 57457,
+   "submit": 39033
   },
   {
    "instansi": "Kementerian Agama",
-   "applicants": 34670,
-   "submit": 22020
+   "applicants": 43523,
+   "submit": 32840
   },
   {
    "instansi": "Kementerian Kependudukan Dan Pembangunan Keluarga/Badan Kependudukan Dan Keluarga Berencana Nasional",
-   "applicants": 24424,
-   "submit": 13421
+   "applicants": 32252,
+   "submit": 22031
   },
   {
    "instansi": "Badan Siber dan Sandi Negara",
-   "applicants": 22424,
-   "submit": 5439
+   "applicants": 23968,
+   "submit": 7641
   },
   {
    "instansi": "Kepolisian Negara",
-   "applicants": 17778,
-   "submit": 8020
+   "applicants": 20804,
+   "submit": 11995
   },
   {
    "instansi": "Kejaksaan Republik Indonesia",
-   "applicants": 10361,
-   "submit": 4491
+   "applicants": 13124,
+   "submit": 8096
   },
   {
    "instansi": "Kementerian Luar Negeri",
-   "applicants": 7852,
-   "submit": 3322
+   "applicants": 10119,
+   "submit": 5699
   },
   {
    "instansi": "Badan Intelijen Negara",
-   "applicants": 6711,
-   "submit": 1782
+   "applicants": 7787,
+   "submit": 2801
   }
  ],
  "no_data": [
   "Kementerian Pemuda dan Olahraga"
  ],
- "source_url": "https://www.instagram.com/p/DhCimeik87j/",
+ "source_url": "https://www.instagram.com/p/DhHsn7wE0lH/",
  "source_label": "Instagram BKN (@bkngoidofficial)"
 }
